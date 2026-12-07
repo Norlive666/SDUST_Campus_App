@@ -118,7 +118,10 @@ class ApiService {
     const rows: T[] = [];
     const seen = new Set<string>();
     for (let page = 1; page <= 50; page++) {
-      const request = { ...options };
+      const request = {
+        ...options,
+        headers: { ...options.headers, "Cache-Control": "no-cache" },
+      };
       if (request.method === "GET") request.params = { ...options.params, pageNum: page };
       else request.data = { ...(typeof options.data === "object" ? options.data : {}), pageNum: page };
       const response = await this.authenticatedRequest(request);

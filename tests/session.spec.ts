@@ -146,9 +146,44 @@ test("grade module initializes first and parses the actual table behind a layout
   expect(
     await page.evaluate(
       () =>
-        JSON.parse(localStorage.getItem("shst_grades")!).byTerm.all[0].score,
+        JSON.parse(localStorage.getItem("shst_grades")!).byTerm["2024-2025-1"][0].score,
     ),
   ).toBe("92");
+});
+
+test("grades default to the current term and both pages request fresh data on reentry", async ({ page }) => {
+  const term = "2024-2025-1";
+  const gradeTerms: string[] = [];
+  const examTerms: string[] = [];
+  await page.route("**/api/jsxsd/**", (route) => {
+    const request = route.request();
+    const params = new URLSearchParams(request.postData() || "");
+    if (request.url().includes("cjcx_query")) return route.fulfill({ body: "成绩查询条件" });
+    if (request.url().includes("cjcx_list")) {
+      gradeTerms.push(params.get("kksj") || "");
+      return route.fulfill({
+        json: { rows: [
+          { kcmc: `本学期成绩 ${gradeTerms.length}`, zcj: "92", xf: 3, jd: 4.2, kksj: term },
+          { kcmc: "历史成绩", zcj: "88", xf: 3, jd: 3.8, kksj: "2023-2024-2" },
+        ] },
+      });
+    }
+    examTerms.push(params.get("xnxqid") || "");
+    return route.fulfill({ json: { rows: [
+      { kcmc: `考试安排 ${examTerms.length}`, kssj: "2026-12-20 09:00–11:00", js_mc: "J1-201" },
+    ] } });
+  });
+
+  for (const visit of [1, 2]) {
+    await page.getByRole("tab", { name: "成绩" }).click();
+    await expect(page.getByRole("button", { name: `${term} (当前)` })).toBeVisible();
+    await expect(page.getByText(`本学期成绩 ${visit}`, { exact: true })).toBeVisible();
+    await expect(page.getByText("历史成绩", { exact: true })).toHaveCount(0);
+    await page.getByRole("tab", { name: "考试" }).click();
+    await expect(page.getByText(`考试安排 ${visit}`, { exact: true }).first()).toBeVisible();
+  }
+  expect(gradeTerms).toEqual([term, term]);
+  expect(examTerms).toEqual([term, term]);
 });
 
 test("cookie attributes are removed, multiple cookies merged, expired cookies deleted", async ({
@@ -278,9 +313,11 @@ test("per-semester grade caches do not overwrite each other and legacy data migr
     const { readGradeCache, saveGradeCache } =
       await import("/src/services/grade-cache.ts");
     saveGradeCache("2025-2026-1", []);
-    return { all: readGradeCache("all"), other: readGradeCache("2025-2026-1") };
+    return { all: readGradeCache("all"), other: readGradeCache("2025-2026-1"),
+      current: readGradeCache("2024-2025-1") };
   }, grade);
   expect(result.all[0].name).toBe("缓存成绩");
+  expect(result.current[0].name).toBe("缓存成绩");
   expect(result.other).toEqual([]);
 });
 

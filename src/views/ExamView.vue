@@ -265,8 +265,8 @@ const loadExams = async (): Promise<boolean> => {
 
   try {
     const data = await api.getExams(term === "all" ? "" : term);
-    saveExamCache(term, data);
     if (id !== requestId) return false;
+    saveExamCache(term, data);
     rawExams.value = data;
     return true;
   } catch (error) {

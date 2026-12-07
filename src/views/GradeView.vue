@@ -180,7 +180,7 @@
   </main>
 </template>
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import { showToast } from "vant";
 import { SessionExpiredError } from "../services/response";
 import { readGradeCache, saveGradeCache } from "../services/grade-cache";
@@ -301,8 +301,8 @@ const loadGrades = async (): Promise<boolean> => {
             ? item.term || userStore.curTerm || "当前学期"
             : term,
     }));
-    saveGradeCache(term, normalizedData);
     if (id !== requestId) return false;
+    saveGradeCache(term, normalizedData);
     grades.value = normalizedData;
     return true;
   } catch (error) {
@@ -335,10 +335,19 @@ const onRefresh = async () => {
 
 onMounted(() => {
   userStore.init();
+  selectedTerm.value = userStore.curTerm || "all";
   grades.value = readGradeCache(selectedTerm.value);
   // Render cached grades immediately, then update in the background.
-  loadGrades();
+  void loadGrades();
 });
+watch(() => userStore.curTerm, (term, previous) => {
+  if (selectedTerm.value === previous) {
+    selectedTerm.value = term || "all";
+    grades.value = readGradeCache(selectedTerm.value);
+    void loadGrades();
+  }
+});
+onUnmounted(() => { requestId++; });
 </script>
 
 <style scoped>

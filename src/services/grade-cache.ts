@@ -22,7 +22,9 @@ export function readGradeCache(term: string): GradeItem[] {
     if (Array.isArray(cache))
       return normalize(term === "all" ? cache : cache.filter((g) => g.term === term));
     const rows = cache.byTerm?.[term];
-    return Array.isArray(rows) ? normalize(rows) : [];
+    if (Array.isArray(rows)) return normalize(rows);
+    const all = cache.byTerm?.all;
+    return Array.isArray(all) ? normalize(all).filter((g) => g.term === term) : [];
   } catch (_) {
     return [];
   }

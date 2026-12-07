@@ -156,6 +156,11 @@
           </div>
           <div v-else class="day-view">
             <div class="day-selector" aria-label="选择日期">
+              <span
+                class="day-indicator"
+                :style="{ transform: `translateX(${selectedDay * 100}%)` }"
+                aria-hidden="true"
+              ></span>
               <button
                 v-for="day in weekDateList"
                 :key="day.index"
@@ -168,45 +173,51 @@
                 ><i v-if="day.isToday"></i>
               </button>
             </div>
-            <div class="day-heading">
-              <h2>
-                {{
-                  weekDateList[selectedDay].isToday
-                    ? "今日安排"
-                    : weekDateList[selectedDay].name + "的安排"
-                }}
-              </h2>
-              <span>第 {{ timetableStore.selectedWeek }} 周</span>
+            <div class="agenda-stack">
+              <Transition name="agenda-fade" @before-leave="hideLeavingAgenda">
+                <div :key="agendaKey" class="day-agenda">
+                  <div class="day-heading">
+                    <h2>
+                      {{
+                        weekDateList[selectedDay].isToday
+                          ? "今日安排"
+                          : weekDateList[selectedDay].name + "的安排"
+                      }}
+                    </h2>
+                    <span>第 {{ timetableStore.selectedWeek }} 周</span>
+                  </div>
+                  <button
+                    v-for="course in dayCourses"
+                    :key="course.name + course.section"
+                    class="agenda-card"
+                    :style="{ '--course-color': course.displayColor }"
+                    @click="openCourseDetail(course)"
+                  >
+                    <div class="agenda-time">
+                      <strong>{{ timeSlots[course.section]?.start }}</strong
+                      ><span>{{ timeSlots[course.section]?.end }}</span>
+                    </div>
+                    <div class="agenda-info">
+                      <h3>{{ course.name }}</h3>
+                      <span
+                        ><van-icon name="location-o" />
+                        {{ course.classroom || "教室待定" }}</span
+                      >
+                      <p>
+                        {{ course.teacher || "教师待定" }} · 第
+                        {{ timeSlots[course.section]?.name }} 节
+                      </p>
+                    </div>
+                    <van-icon name="arrow" />
+                  </button>
+                  <div v-if="!dayCourses.length && timetableStore.courses.length" class="agenda-empty">
+                    <span class="agenda-empty-icon" aria-hidden="true"><van-icon name="calendar-o" /></span>
+                    <strong>当天没有课程</strong>
+                    <span>安排自己的节奏吧</span>
+                  </div>
+                </div>
+              </Transition>
             </div>
-            <button
-              v-for="course in dayCourses"
-              :key="course.name + course.section"
-              class="agenda-card"
-              :style="{ '--course-color': course.displayColor }"
-              @click="openCourseDetail(course)"
-            >
-              <div class="agenda-time">
-                <strong>{{ timeSlots[course.section]?.start }}</strong
-                ><span>{{ timeSlots[course.section]?.end }}</span>
-              </div>
-              <div class="agenda-info">
-                <h3>{{ course.name }}</h3>
-                <span
-                  ><van-icon name="location-o" />
-                  {{ course.classroom || "教室待定" }}</span
-                >
-                <p>
-                  {{ course.teacher || "教师待定" }} · 第
-                  {{ timeSlots[course.section]?.name }} 节
-                </p>
-              </div>
-              <van-icon name="arrow" />
-            </button>
-            <van-empty
-              v-if="!dayCourses.length"
-              image="leaf"
-              description="当天没有课程，安排自己的节奏吧"
-            />
           </div>
           <div v-if="!timetableStore.courses.length" class="empty-hint">
             <span>{{
@@ -459,14 +470,17 @@ const nextWeek = () => {
   }
 };
 
-// Batch week/day changes so Sunday → Monday keeps the same slide direction.
 const slideDirection = ref("schedule-next");
-const schedulePosition = computed(() => timetableStore.selectedWeek * 7 +
-  (viewMode.value === "week" ? 0 : selectedDay.value));
-const schedulePageKey = computed(() => `${viewMode.value}-${schedulePosition.value}`);
-watch(schedulePosition, (next, previous) => {
+const schedulePageKey = computed(() => viewMode.value === "week"
+  ? `week-${timetableStore.selectedWeek}` : "day");
+const agendaKey = computed(() => `${timetableStore.selectedWeek}-${selectedDay.value}`);
+watch(() => timetableStore.selectedWeek, (next, previous) => {
   slideDirection.value = next >= previous ? "schedule-next" : "schedule-prev";
 });
+const hideLeavingAgenda = (element: Element) => {
+  element.setAttribute("inert", "");
+  element.setAttribute("aria-hidden", "true");
+};
 
 // Lock the gesture direction early so vertical scrolling/pull-to-refresh stays natural.
 let swipe: { x: number; y: number; axis: "pending" | "horizontal" | "vertical" } | null = null;
@@ -889,12 +903,24 @@ button:focus-visible {
   background: #9486de;
 }
 .day-selector {
+  position: relative;
+  isolation: isolate;
   display: flex;
   justify-content: space-between;
   padding: 8px;
   border-radius: 16px;
   background: white;
   border: 1px solid #e9eaf2;
+}
+.day-indicator {
+  position: absolute;
+  z-index: -1;
+  inset: 8px auto 8px 8px;
+  width: calc((100% - 16px) / 7);
+  border-radius: 12px;
+  background: #6d5dd3;
+  pointer-events: none;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .day-selector button {
   flex: 1;
@@ -916,7 +942,6 @@ button:focus-visible {
   color: #343b54;
 }
 .day-selector .selected {
-  background: #6d5dd3;
   color: #e9e5ff;
 }
 .day-selector .selected strong {
@@ -929,6 +954,58 @@ button:focus-visible {
   border-radius: 50%;
   position: absolute;
   bottom: 4px;
+}
+.agenda-stack {
+  display: flow-root;
+  position: relative;
+}
+.day-agenda {
+  display: flow-root;
+}
+.agenda-fade-enter-active {
+  transition: opacity 180ms ease-out;
+}
+.agenda-fade-leave-active {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+.agenda-fade-enter-from,
+.agenda-fade-leave-to {
+  opacity: 0;
+}
+.agenda-empty {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 26px 14px;
+  border: 1px solid #e9eaf2;
+  border-radius: 16px;
+  background: white;
+  color: #686f86;
+  font-size: 13px;
+}
+.agenda-empty strong {
+  color: #343b54;
+  font-size: 15px;
+}
+.agenda-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #eeebfc;
+  color: #6151c8;
+  font-size: 19px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-indicator,
+  .agenda-fade-enter-active,
+  .agenda-fade-leave-active {
+    transition: none;
+  }
 }
 .day-heading {
   display: flex;
