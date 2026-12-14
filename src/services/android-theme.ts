@@ -1,6 +1,5 @@
 import { ref } from "vue";
 import { Capacitor } from "@capacitor/core";
-import { StatusBar } from "@capacitor/status-bar";
 import { mondayOf } from "./teaching-week";
 import { themes, themeForWeek, type Choice } from "./theme-palette";
 export { themes };
@@ -10,17 +9,16 @@ export const weekly = ref(true);
 const key = "campus_android_theme";
 let week = "";
 
-function apply(choice: Choice, updateBar = true) {
+function apply(choice: Choice) {
   week = choice.week;
   weekly.value = choice.weekly;
   theme.value = themes.find(t => t.id === choice.id) || themes[0];
   const root = document.documentElement;
   root.classList.add("campus-android");
-  const { accent, sky, foam, ink } = theme.value;
-  for (const [name, value] of Object.entries({ sea: accent, sky, foam, ink }))
+  const { accent, soft, foam, ink, tint } = theme.value;
+  for (const [name, value] of Object.entries({ sea: accent, soft, foam, ink, tint }))
     root.style.setProperty("--" + name, value);
   try { localStorage.setItem(key, JSON.stringify(choice)); } catch {}
-  if (updateBar) void StatusBar.setBackgroundColor({ color: sky }).catch(() => {});
 }
 
 export function refreshTheme() {
@@ -41,5 +39,5 @@ export function toggleWeekly(enabled: boolean) {
 if (android) {
   let saved: Partial<Choice> = {};
   try { saved = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch {}
-  apply(themeForWeek(saved, mondayOf(new Date())), false);
+  apply(themeForWeek(saved, mondayOf(new Date())));
 }

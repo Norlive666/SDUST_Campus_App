@@ -22,7 +22,7 @@ import { useUpdateStore } from "./stores/update";
 import { useUserStore } from "./stores/user";
 import { useTimetableStore } from "./stores/timetable";
 
-import { android, theme, refreshTheme } from "./services/android-theme";
+import { android, refreshTheme } from "./services/android-theme";
 const router = useRouter();
 const openNotification = async () => {
   if (!await consumeNotificationOpen()) return;
@@ -81,7 +81,7 @@ onMounted(async () => {
     } catch (_) {}
     try {
       await StatusBar.setStyle({ style: Style.Light });
-      await StatusBar.setBackgroundColor({ color: android ? theme.value.sky : "#f6f7fb" });
+      await StatusBar.setBackgroundColor({ color: "#f6f7fb" });
     } catch (_) {}
   }
 });

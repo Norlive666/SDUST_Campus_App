@@ -4,7 +4,8 @@ interface State { enabled: boolean; allowed: boolean; island?: boolean; leadMinu
 interface NotificationPlugin {
   status(): Promise<State>;
   configureIsland(options: { island: boolean; leadMinutes: number }): Promise<State>;
-  islandStatus(): Promise<{ message: string }>;
+  islandStatus(): Promise<{ message: string; canTest: boolean }>;
+  testIsland(): Promise<{ message: string }>;
   initialize(): Promise<State>;
   configure(options: { enabled: boolean }): Promise<State>;
   openSettings(): Promise<void>;
@@ -49,5 +50,8 @@ export async function setCourseIsland(island: boolean, leadMinutes = timetableNo
 }
 export async function checkCourseIsland() {
   await refreshNotificationStatus();
-  return (await native.islandStatus()).message;
+  return native.islandStatus();
+}
+export async function testCourseIsland() {
+  return (await native.testIsland()).message;
 }

@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory, RouteRecordRaw } from "vue-router";
-import { android } from "../services/android-theme";
 import LoginView from "../views/LoginView.vue";
 import MainLayout from "../views/MainLayout.vue";
 import TimetableView from "../views/TimetableView.vue";
@@ -47,9 +46,6 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior(to, from, saved) {
-    if (android && to.path !== from.path) return saved || { left: 0, top: 0 };
-  },
 });
 
 router.beforeEach((to, _, next) => {

@@ -23,11 +23,21 @@ try {
   const current = themeForWeek({}, '2026-12-14', () => 0);
   assert.ok(current.weekly && themes.some(t => t.id === current.id));
   assert.deepEqual(themeForWeek(current,current.week,()=>0.99), current);
+  const luminance = hex => {
+    const [r,g,b] = hex.slice(1).match(/../g).map(part => {
+      const v = parseInt(part,16) / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126*r + 0.7152*g + 0.0722*b;
+  };
   for (const theme of themes) {
+    for (const [bg, fg] of [[theme.foam,theme.accent], [theme.tint,theme.ink]]) {
+      assert.ok((luminance(bg)+0.05)/(luminance(fg)+0.05) >= 4.5, theme.id + ' text contrast');
+    }
     const pick = {...current,id:theme.id};
     assert.notEqual(themeForWeek(pick,'2026-12-21',()=>0).id,pick.id);
     assert.equal(themeForWeek({...pick,weekly:false},'2027-01-04').id,pick.id);
   }
   assert.ok(themes.some(t => t.id === themeForWeek({id:'unknown',weekly:false},'2026-12-14',()=>0).id));
-  console.log('Theme selection: ' + (themes.length*2+3) + ' checks passed');
+  console.log('Theme selection and contrast: ' + (themes.length*4+3) + ' checks passed');
 } finally { rmSync(dir,{recursive:true,force:true}); }

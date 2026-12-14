@@ -33,7 +33,14 @@ public class TimetableNotificationPlugin extends Plugin {
     }
     @PluginMethod public void islandStatus(PluginCall call) {
         JSObject result = new JSObject();
-        result.put("message", ClassIsland.status(getContext()));
+        TimetableWidgetProvider.refreshAll(getContext());
+        result.put("message", TimetableNotification.diagnose(getContext()));
+        result.put("canTest", TimetableNotification.canTest(getContext()));
+        call.resolve(result);
+    }
+    @PluginMethod public void testIsland(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("message", TimetableNotification.testIsland(getContext()));
         call.resolve(result);
     }
     @PluginMethod public void configureIsland(PluginCall call) {

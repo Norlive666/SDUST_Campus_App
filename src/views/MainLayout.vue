@@ -1,13 +1,6 @@
 <template>
   <div class="main-layout">
-    <router-view v-if="!android" />
-    <div v-else class="tab-content">
-      <router-view v-slot="{ Component, route }">
-        <Transition name="tab" @before-leave="hideOldTab">
-          <component :is="Component" :key="route.path" />
-        </Transition>
-      </router-view>
-    </div>
+    <router-view />
 
     <van-tabbar
       route
@@ -33,13 +26,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { android } from "../services/android-theme";
-function hideOldTab(page: Element) {
-  page.setAttribute("inert", "");
-  page.setAttribute("aria-hidden", "true");
-}
-</script>
+<script setup lang="ts"></script>
 
 <style scoped>
 .main-layout {
@@ -47,30 +34,6 @@ function hideOldTab(page: Element) {
   max-width: 960px;
   margin: 0 auto;
   box-sizing: border-box;
-}
-.tab-content {
-  position: relative;
-  overflow: clip;
-}
-.tab-enter-active {
-  transition: opacity 180ms ease-out, transform 180ms cubic-bezier(.2, 0, 0, 1);
-}
-.tab-enter-from {
-  opacity: 0;
-  transform: translateY(clamp(12px, 3.33dvh, 28px));
-}
-.tab-leave-active {
-  position: absolute;
-  inset: 0 0 auto;
-  pointer-events: none;
-  transition: opacity 110ms ease-in;
-}
-.tab-leave-to {
-  opacity: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .tab-enter-active, .tab-leave-active { transition: none; }
-  .tab-enter-from { transform: none; }
 }
 .bottom-tabbar {
   left: 50%;

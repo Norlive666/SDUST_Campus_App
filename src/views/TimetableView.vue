@@ -1,15 +1,5 @@
 <template>
   <div class="timetable-page">
-    <header v-if="android" class="campus-masthead">
-      <div><span>{{ userStore.curTerm.slice(0, 9) }} 学年 · 第{{ userStore.curTerm.slice(-1) === "1" ? "一" : "二" }}学期</span>
-        <h1>我的课表</h1>
-      </div>
-      <svg viewBox="0 0 128 56" aria-hidden="true">
-        <circle cx="96" cy="14" r="10" fill="#f0b75a"/>
-        <path fill="var(--sea)" opacity=".14" d="M0 47L38 16L47 25L65 8L108 47Z"/>
-        <path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M9 47H119M15 47L58 10L78 28L86 21L115 47M37 47L60 27L83 47M73 35L81 28M50 47V39H64V47M44 53H101"/>
-      </svg>
-    </header>
     <section class="week-toolbar" aria-label="教学周导航">
       <button
         class="icon-btn"

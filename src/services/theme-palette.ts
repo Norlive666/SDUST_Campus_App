@@ -1,10 +1,11 @@
+// Pale fills for selection and cards, with darker foregrounds for small type.
 export const themes = [
-  { id: "jade", name: "松石青", accent: "#087570", sky: "#DDF5EF", foam: "#DAF3EC", ink: "#124D4D" },
-  { id: "blue", name: "海湾蓝", accent: "#2865B3", sky: "#E2F0FF", foam: "#E2EEFF", ink: "#1D426D" },
-  { id: "iris", name: "鸢尾紫", accent: "#6851BF", sky: "#EEE9FF", foam: "#EEE8FF", ink: "#44347D" },
-  { id: "rose", name: "蔷薇粉", accent: "#B34268", sky: "#FFE7EF", foam: "#FCE3ED", ink: "#742444" },
-  { id: "forest", name: "青苔绿", accent: "#46733F", sky: "#E9F4DA", foam: "#E6F2DA", ink: "#2A532B" },
-  { id: "sunset", name: "落霞橙", accent: "#AB5123", sky: "#FFEDDD", foam: "#FEE7D6", ink: "#733A20" },
+  { id: "jade", name: "松石青", accent: "#486F70", soft: "#F2F8F7", foam: "#E3F0EE", tint: "#BEDAD5", ink: "#36585A" },
+  { id: "blue", name: "海湾蓝", accent: "#516C89", soft: "#F3F7FB", foam: "#E6EEF7", tint: "#C5D8EB", ink: "#3F5672" },
+  { id: "iris", name: "鸢尾紫", accent: "#70628F", soft: "#F7F5FB", foam: "#EEEAF7", tint: "#D8CFEA", ink: "#584C74" },
+  { id: "rose", name: "蔷薇粉", accent: "#895B70", soft: "#FCF6F8", foam: "#F6E9EE", tint: "#EACDD8", ink: "#75495D" },
+  { id: "forest", name: "青苔绿", accent: "#5C704F", soft: "#F6F9F3", foam: "#EBF1E6", tint: "#CFDEC4", ink: "#465A40" },
+  { id: "sunset", name: "落霞橙", accent: "#8A6147", soft: "#FCF7F3", foam: "#F7EDE4", tint: "#EBD3BF", ink: "#704B37" },
 ];
 
 export type Choice = { id: string; week: string; weekly: boolean };

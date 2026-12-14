@@ -40,7 +40,28 @@
         <span class="setting-copy"><strong>自动切换学期</strong><small>按日期估算；开学日期请按学校校历校准周次</small></span>
         <van-switch :model-value="userStore.automaticTerm" size="22px" aria-label="自动切换学期" @update:model-value="userStore.setAutomaticTerm" />
       </div>
+      <button v-if="android" class="setting-row" @click="showTheme = true">
+        <span class="setting-copy"><strong>主题色</strong>
+          <small>{{ weekly ? "每周随机" : "固定" }} · {{ theme.name }}</small>
+        </span>
+        <span class="color-dot" :style="{ backgroundColor: theme.tint }"></span>
+        <van-icon aria-hidden="true" name="arrow" class="row-arrow" />
+      </button>
     </div>
+    <van-action-sheet v-if="android" v-model:show="showTheme" title="主题色" cancel-text="取消">
+      <div class="theme-picker">
+        <div class="setting-row">
+          <span class="setting-copy"><strong>每周随机换色</strong><small>每周一更换，选择下方颜色可固定</small></span>
+          <van-switch :model-value="weekly" aria-label="每周随机换色" size="22px" @update:model-value="toggleWeekly" />
+        </div>
+        <button v-for="option in themes" :key="option.id" class="setting-row"
+          :aria-pressed="option.id === theme.id" @click="chooseTheme(option.id); showTheme = false">
+          <span class="color-dot" :style="{ backgroundColor: option.tint }"></span>
+          <span class="setting-copy"><strong>{{ option.name }}</strong></span>
+          <van-icon v-if="option.id === theme.id" name="success" :color="option.accent" />
+        </button>
+      </div>
+    </van-action-sheet>
     <div class="section-heading">
       <h2>教务与数据</h2>
       <span>按需管理，随时同步</span>
@@ -68,23 +89,22 @@
         ><van-icon aria-hidden="true" name="arrow" class="row-arrow" />
       </button>
     </div>
-    <template v-if="android">
-      <div class="section-heading"><h2>主题色</h2><span>{{ weekly ? "本周" : "固定" }} · {{ theme.name }}</span></div>
-      <div class="settings-card">
-        <div class="setting-row">
-          <span class="setting-copy"><strong>每周随机换色</strong><small>每周一换一种颜色，点选下方色块即可固定</small></span>
-          <van-switch :model-value="weekly" aria-label="每周随机换色" size="22px" @update:model-value="toggleWeekly" />
-        </div>
-      </div>
-      <div class="theme-options" role="group" aria-label="主题色">
-        <button v-for="option in themes" :key="option.id" type="button"
-          :style="{ '--swatch': option.accent }" :aria-pressed="option.id === theme.id"
-          @click="chooseTheme(option.id)">
-          <i><van-icon v-if="option.id === theme.id" name="success" /></i>{{ option.name }}
-        </button>
-      </div>
-      <div class="section-heading"><h2>课表与通知</h2></div>
-    </template>
+    <div class="section-heading"><h2>关于应用</h2></div>
+    <div class="settings-card">
+      <button class="setting-row" :disabled="updateStore.checking" @click="onCheckUpdate">
+        <span class="setting-icon lavender"><van-icon aria-hidden="true" name="upgrade" /></span>
+        <span class="setting-copy"><strong>检查更新</strong><small>{{ updateStore.checking ? "正在检查新版本…" : "检查是否有新版本" }}</small></span>
+        <van-loading v-if="updateStore.checking" size="17" /><van-icon v-else aria-hidden="true" name="arrow" class="row-arrow" />
+      </button>
+      <button class="setting-row" @click="showAboutDialog = true">
+        <span class="setting-icon sand"><van-icon aria-hidden="true" name="info-o" /></span
+        ><span class="setting-copy"
+          ><strong>关于山科小站</strong
+          ><small>陪你度过每一个校园日常</small></span
+        ><span class="version-text">v{{ version }}</span
+        ><van-icon aria-hidden="true" name="arrow" class="row-arrow" />
+      </button>
+    </div>
     <div v-if="supportsNativeWidget()" class="settings-card pwa-install-card">
       <button class="setting-row" :disabled="addingWidget" @click="onAddWidget">
         <span class="setting-icon lavender"><van-icon name="apps-o" /></span>
@@ -121,29 +141,13 @@
         :actions="leadOptions" close-on-click-action @select="setLead" />
       <button v-if="timetableNotification.enabled && timetableNotification.island" class="setting-row" @click="detectIsland">
         <span class="setting-icon sage"><van-icon name="passed" /></span>
-        <span class="setting-copy"><strong>检测超级岛支持</strong><small>{{ islandStatus || "查看本机焦点通知授权状态" }}</small></span>
+        <span class="setting-copy"><strong>检测超级岛支持</strong><small>查看课程和系统授权，可试发 30 秒</small></span>
         <van-icon name="replay" class="row-arrow" />
       </button>
       <button v-if="timetableNotification.enabled" class="setting-row" @click="onNotificationSettings">
         <span class="setting-icon sand"><van-icon name="setting-o" /></span>
         <span class="setting-copy"><strong>锁屏显示设置</strong><small>请允许锁屏通知并显示通知内容</small></span>
         <van-icon name="arrow" class="row-arrow" />
-      </button>
-    </div>
-    <div class="section-heading"><h2>关于应用</h2></div>
-    <div class="settings-card">
-      <button class="setting-row" :disabled="updateStore.checking" @click="onCheckUpdate">
-        <span class="setting-icon lavender"><van-icon aria-hidden="true" name="upgrade" /></span>
-        <span class="setting-copy"><strong>检查更新</strong><small>{{ updateStore.checking ? "正在检查新版本…" : "检查是否有新版本" }}</small></span>
-        <van-loading v-if="updateStore.checking" size="17" /><van-icon v-else aria-hidden="true" name="arrow" class="row-arrow" />
-      </button>
-      <button class="setting-row" @click="showAboutDialog = true">
-        <span class="setting-icon sand"><van-icon aria-hidden="true" name="info-o" /></span
-        ><span class="setting-copy"
-          ><strong>关于山科小站</strong
-          ><small>陪你度过每一个校园日常</small></span
-        ><span class="version-text">v{{ version }}</span
-        ><van-icon aria-hidden="true" name="arrow" class="row-arrow" />
       </button>
     </div>
     <van-dialog v-model:show="showWidgetHelp" title="添加今日课表" confirm-button-text="知道了">
@@ -237,7 +241,8 @@ import { useUpdateStore } from "../stores/update";
 import { Capacitor } from "@capacitor/core";
 import { pwa, checkWebUpdate } from "../services/pwa";
 import { makeWidgetSnapshot, syncTimetableWidget, requestTimetableWidget, supportsNativeWidget } from "../services/timetable-widget";
-import { checkCourseIsland, setCourseIsland, timetableNotification, supportsTimetableNotification, refreshNotificationStatus, setTimetableNotification, openNotificationSettings } from "../services/timetable-notification";
+import { testCourseIsland, checkCourseIsland, setCourseIsland, timetableNotification, supportsTimetableNotification, refreshNotificationStatus, setTimetableNotification, openNotificationSettings } from "../services/timetable-notification";
+const showTheme = ref(false);
 const showLead = ref(false);
 const leadOptions = [0, 120, 60, 30, 20, 10].map(value => ({
   value, name: value === 0 ? "全天课前" : value >= 60 ? "提前 " + value / 60 + " 小时" : "提前 " + value + " 分钟",
@@ -247,13 +252,19 @@ async function setLead(option: { value: number }) {
   try { await setCourseIsland(true, option.value); }
   catch { showToast("课前显示时间未保存，请重试"); }
 }
-const islandStatus = ref("");
 async function detectIsland() {
-  try { islandStatus.value = await checkCourseIsland(); }
-  catch { islandStatus.value = "暂时无法读取，请检查系统通知设置"; }
+  try {
+    const { message, canTest } = await checkCourseIsland();
+    const confirmed = await showConfirmDialog({
+      title: "超级岛检测", message, messageAlign: "left",
+      showCancelButton: canTest, cancelButtonText: "关闭",
+      confirmButtonText: canTest ? "试发 30 秒" : "知道了",
+    }).then(() => true, () => false);
+    if (confirmed && canTest) showToast(await testCourseIsland());
+  } catch { showToast("检测或试发失败，请检查系统通知设置"); }
 }
 async function toggleIsland(enabled: boolean) {
-  try { await setCourseIsland(enabled); islandStatus.value = ""; }
+  try { await setCourseIsland(enabled); }
   catch { showToast("超级岛设置未保存，请重试"); }
 }
 const onNotificationToggle = async (enabled: boolean) => {
@@ -384,6 +395,10 @@ const onLogout = async () => {
 };
 </script>
 <style scoped>
+.color-dot { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; }
+.theme-picker { padding: 0 22px; }
+.theme-picker .setting-row { padding: 13px 0; }
+.island-choice { color: var(--sea); font-size: 12px; white-space: nowrap; }
 .install-help { padding: 0 24px 20px; font-size: 13px; line-height: 1.8; color: #626b80; }
 .pwa-install-card { margin-top: 16px; }
 .user-card {

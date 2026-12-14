@@ -1,171 +1,39 @@
-/* Only Android WebViews receive these tokens. Course colors and grade status retain their meanings. */
+/* Keep the original view styles and course/status colors. Only recolor accents. */
 html.campus-android {
   --van-primary-color: var(--sea);
   --van-switch-on-background: var(--sea);
-  --van-dialog-radius: 26px;
-  --line: #e3e9ec;
-  --slate: #566875;
-  --night: #172d3c;
-  --paper: #f5f8f9;
-  --lift: 0 4px 14px rgba(26, 53, 68, .045);
-  background: var(--paper);
 }
-.campus-android body {
-  color: var(--night);
-  background: linear-gradient(180deg, var(--sky), var(--paper) 300px) no-repeat var(--paper);
-  font-variant-numeric: tabular-nums;
-}
-.campus-android #app-root button:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
-.campus-android #app-root :is(.agenda-card,.icon-button,.theme-options button,.setting-row,.icon-btn,.return-btn) {
-  transition: transform .14s ease, background-color .16s ease;
-}
-.campus-android #app-root button:is(.agenda-card,.icon-button,.theme-options button,.setting-row,.icon-btn,.return-btn):enabled:active {
-  transform: scale(.975);
-}
-.campus-android #app-root .bottom-tabbar {
-  height: 66px;
-  border: 0;
-  box-shadow: 0 -1px 0 var(--line),0 -6px 20px #1e354004;
-  background: #fff;
-}
-.campus-android #app-root .bottom-tabbar .van-tabbar-item__icon {
-  border-radius: 18px;
-  padding: 4px 20px;
-  margin: 0;
-  transition: background-color .16s ease-out, color .16s ease-out;
-}
-.campus-android #app-root .bottom-tabbar .van-tabbar-item--active .van-tabbar-item__icon {
-  color: var(--sea);
-  background: var(--foam);
-}
-.campus-android #app-root .van-tabbar-item:not(.van-tabbar-item--active) { color: #637480 !important; }
-.campus-android #app-root :is(.settings-card,.week-board,.agenda-card,.day-selector,.grade-item-card,.exam-card,.academic-overview button,.login-card,.agenda-empty,.empty-state) {
-  background: white;
-  border: 1px solid var(--line);
-  box-shadow: var(--lift);
-  border-radius: 20px;
-}
-.campus-android #app-root :is(.screen-eyebrow,.form-kicker,.intro-label,.setting-icon.lavender,.setting-icon.sage,.back-link,.help-toggle,.login-intro h1 span,.art-calendar-top,.art-float,.agenda-time strong,.date-active>span,.agenda-info .van-icon,.detail-icon,.academic-overview strong,.grade-search .van-icon,.weekend-toggle,.screen-actions .icon-button,.sync-error a,.island-choice) {
+.campus-android #app-root :is(.van-tabbar-item--active .van-tabbar-item__icon,
+  .return-btn, .weekend-count, .agenda-empty-icon, .empty-hint button, .empty-icon,
+  .empty-state button, .exam-segments .selected, .grade-segments .selected,
+  .exam-card:not(.past) .exam-symbol, .setting-icon.lavender, .brand-mark, .about-mark) {
+  background-color: var(--foam);
   color: var(--sea);
 }
-.campus-android #app-root :is(.screen-eyebrow,.form-kicker,.intro-label,.day-selector button,.stat-item>span,.next-course p,.next-exam-place,.version-text,.user-detail,.academic-overview small,.course-meta,.setting-copy small,.score-label,.banner-top,.login-tag,.week-title-btn span,.footnote) { font-size: 12px; }
-.campus-android #app-root :is(.setting-copy strong,.agenda-info h3,.course-name,.exam-name,.screen-heading h1,.week-title-btn strong,.brand) { color: var(--night); }
-.campus-android #app-root :is(.setting-copy small,.screen-subtitle,.academic-overview small,.version-text,.agenda-info p,.agenda-info span,.week-title-btn span,.agenda-time,.login-intro>p,.form-heading p,.login-assurance,.schedule-count,.record-count,.exam-total,.footnote,.section-heading>span,.day-selector button:not(.selected)) { color: var(--slate); }
-.campus-android #app-root :is(.return-btn,.agenda-empty-icon,.empty-icon,.brand-mark,.setting-icon.lavender,.setting-icon.sage,.exam-symbol,.empty-state button,.active-badge,.exam-segments .selected,.grade-segments .selected) {
-  background: var(--foam);
-  color: var(--sea);
-}
-.campus-android #app-root :is(.login-submit,.day-indicator,.date-active strong,.week-chip.chip-active,.intro-label i,.art-days .marked,.screen-heading h1 span,.hint-dot) {
-  background: var(--sea);
-  color: white;
-  box-shadow: none;
-}
-.campus-android #app-root .screen-header { margin-bottom: 22px; }
-.campus-android #app-root .screen-heading h1 { font-size: 27px; }
-.campus-android #app-root :is(.term-button,.icon-button,.icon-btn,.captcha-button) {
-  border: 1px solid #ffffffd9;
-  background: #ffffffdf;
+.campus-android #app-root :is(.segmented .selected, .date-active > span, .chip-current,
+  .sync-error a, .sync-notice a, .academic-overview strong, .form-kicker, .intro-label,
+  .login-intro h1 span, .art-calendar-top, .art-float, .art-course) { color: var(--sea); }
+.campus-android #app-root :is(.screen-heading h1 span, .hint-dot, .intro-label i,
+  .art-days .marked, .login-tag i, .art-course > span) { background-color: var(--sea); }
+.campus-android #app-root :is(.day-indicator, .date-active strong, .chip-active, .avatar-box) {
+  background-color: var(--tint);
   color: var(--ink);
-  box-shadow: var(--lift);
-  border-radius: 15px;
 }
-.campus-android #app-root :is(.grade-search,.input-shell) { background: #f8fafb; border-color: var(--line); }
-.campus-android #app-root :is(.grade-search,.input-shell):focus-within { border-color: var(--sea); box-shadow: 0 0 0 3px var(--foam); }
-.campus-android #app-root .login-page { background: none; }
-.campus-android #app-root .login-submit { font-size: 15px; border-radius: 16px; }
-.campus-android #app-root .login-intro { padding: 28px 0; }
-.campus-android #app-root .art-orbit { background: var(--foam); border-color: var(--sea); }
-.campus-android #app-root .login-card { border-radius: 26px; }
-.campus-android #app-root .brand-mark { color: white; background: var(--sea); }
-.campus-android #app-root .brand-mark circle { fill: #ffdc94; }
-
-/* Timetable */
-.campus-android .campus-masthead {
-  display: flex; align-items: center; justify-content: space-between;
-  margin: 7px 4px 20px;
+.campus-android #app-root :is(.day-selector .selected, .day-selector .selected strong) { color: var(--ink); }
+.campus-android #app-root :is(.chip-current, .chip-active, .input-shell:focus-within) { border-color: var(--sea); }
+.campus-android #app-root .login-submit { background-color: var(--sea); }
+.campus-android #app-root .login-page { background: radial-gradient(ellipse at 80% 10%, var(--foam), transparent 55%); }
+.campus-android #app-root :is(.summary-card, .nearest-banner, .user-card) {
+  background: linear-gradient(120deg, var(--foam), var(--soft));
+  border-color: var(--tint);
 }
-.campus-android .campus-masthead span { font-size: 12px; font-weight: 550; color: var(--ink); }
-.campus-android .campus-masthead h1 { font-size: 27px; letter-spacing: -.6px; margin: 5px 0 0; }
-.campus-android .campus-masthead svg { width: 32%; max-width: 130px; color: var(--sea); }
-.campus-android #app-root .week-toolbar { margin-bottom: 12px; }
-.campus-android #app-root .week-title-btn { gap: 3px; padding: 0; }
-.campus-android #app-root .week-title-btn strong { font-size: 18px; }
-.campus-android #app-root .return-btn { background: #ffffffc4; font-size: 13px; }
-.campus-android #app-root .segmented { background: #dce4e983; padding: 4px; border-radius: 15px; }
-.campus-android #app-root .segmented button { padding: 9px 16px; font-size: 13px; color: var(--slate); border-radius: 11px; }
-.campus-android #app-root .segmented .selected { background: white; color: var(--sea); }
-.campus-android #app-root .day-selector .selected { color: white; }
-.campus-android #app-root .day-indicator { border-radius: 15px; }
-.campus-android #app-root .day-heading { margin: 24px 3px 14px; }
-.campus-android #app-root .day-heading h2 { font-size: 17px; }
-.campus-android #app-root .agenda-card { padding: 16px 14px; gap: 13px; }
-.campus-android #app-root .agenda-time {
-  padding: 12px 9px;
-  border-radius: 14px;
-  align-items: center;
-  background: var(--foam);
-  font-weight: 500;
-  color: var(--ink);
-  gap: 6px;
+.campus-android #app-root .summary-card::after,
+.campus-android #app-root :is(.summary-bottom, .stat-item, .banner-badge,
+  .next-exam-place, .user-school, .login-tag, .exam-segments .selected, .grade-segments .selected) {
+  border-color: var(--tint);
 }
-.campus-android #app-root .agenda-info { padding: 0; overflow-wrap: anywhere; }
-.campus-android #app-root .agenda-info h3 { font-size: 16px; margin-bottom: 6px; }
-.campus-android #app-root .agenda-info p { font-size: 12px; margin-top: 5px; }
-.campus-android #app-root .agenda-card > .van-icon { color: #8696a2; }
-.campus-android #app-root .today-column { background: var(--foam); }
-.campus-android #app-root .week-chip.chip-current { border-color: var(--sea); color: var(--sea); }
-.campus-android #app-root .week-chip.chip-active { color: white; }
-.campus-android #app-root .conflict-active { background: var(--foam); border-color: var(--sea); }
-
-/* Academic and profile cards */
-.campus-android #app-root :is(.summary-card,.nearest-banner,.user-card) {
-  border: 0; border-radius: 24px; color: white;
-  background: linear-gradient(115deg,var(--ink),var(--sea));
-  box-shadow: 0 6px 16px #1a3e4f12;
-}
-.campus-android #app-root .summary-card::after { border-color: #ffffff24; box-shadow: 0 0 0 20px #ffffff08,0 0 0 42px #ffffff08; }
-.campus-android #app-root :is(.summary-card,.nearest-banner,.user-card) :is(h2,p,span,strong,small,.user-school,.banner-top,.banner-badge,.next-exam-place,.summary-label) {
-  color: white;
-}
-.campus-android #app-root :is(.stat-item,.summary-bottom,.next-exam-place,.user-school,.banner-badge,.login-tag) { border-color: #ffffff46; }
-.campus-android #app-root .login-tag i { background: #9ff9cf; }
-.campus-android #app-root .avatar-box { background: #ffffff23; border: 1px solid #ffffff88; }
-.campus-android #app-root .grade-segments .selected,.campus-android #app-root .exam-segments .selected { color:white; background:var(--sea); }
-.campus-android #app-root .settings-card { margin-top: 12px; }
-.campus-android #app-root .setting-row { padding: 16px 0; gap: 10px; }
-.campus-android #app-root .setting-copy { gap: 4px; }
-.campus-android #app-root .setting-copy strong { font-size: 15px; font-weight: 600; }
-.campus-android #app-root .row-arrow { color: #7e919d; }
-.campus-android #app-root .island-choice { font-size: 12px; white-space: nowrap; }
-.campus-android .theme-options { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:8px; margin-top:10px; }
-.campus-android .theme-options button {
-  display:flex; align-items:center; justify-content:center; gap:6px;
-  border:1.5px solid var(--line); background:white; border-radius:15px;
-  font-size:12px; color:var(--night); padding:12px 2px; min-height:50px;
-}
-.campus-android .theme-options button[aria-pressed="true"] { border-color:var(--swatch); color:var(--ink); background:var(--foam); font-weight:650; }
-.campus-android .theme-options i { width:22px; height:22px; display:grid; place-items:center; background:var(--swatch); color:white; border-radius:50%; }
-.campus-android .theme-options .van-icon { width:auto; height:auto; display:inline-block; font-size:14px; }
-@media (max-width:359px) {
-  .campus-android #app-root .setting-row { gap: 7px; }
-  .campus-android #app-root .week-toolbar { gap: 4px; }
-  .campus-android #app-root .week-title-btn span { font-size: 10px; }
-  .campus-android #app-root .return-btn { padding: 0 8px; }
-  .campus-android #app-root .setting-icon { width: 30px; height: 30px; }
-}
-.campus-android #app-root :is(.grade-segments,.exam-segments) { gap:5px; }
-.campus-android #app-root :is(.grade-segments,.exam-segments) button {
-  flex: 1; white-space: nowrap; padding: 8px 2px; min-height:38px; border-radius:12px; border:0; font-size:12px;
-}
-.campus-android #app-root :is(.grade-segments,.exam-segments) button:not(.selected) { color:var(--slate); }
-.campus-android #app-root .score-display:not(.score-fail):not(.score-pending) { color:var(--sea); }
-.campus-android #app-root .exam-card:not(.past) .exam-status:not(.urgent),
-.campus-android #app-root .empty-hint button { background:var(--foam); color:var(--ink); }
-.campus-android #app-root .exam-status.urgent { color:#994417; }
-.campus-android #app-root .score-fail { color:#b53e46; }
-.campus-android #app-root .score-pending { color:#a15a10; }
-.campus-android #app-root .summary-card .stat-item .attention { color:#ffe3ad; }
-.campus-android #app-root .grade-card-left { overflow-wrap:anywhere; }
-.campus-android #app-root .next-exam-place { flex-wrap:wrap; }
-.campus-android #app-root .van-button--primary { background:var(--sea); border-color:var(--sea); }
-.campus-android #app-root .van-button--plain.van-button--primary { color:var(--sea); background:white; }
+.campus-android #app-root :is(.summary-label, .gpa-label, .score-label, .stat-item small, .stat-item > span,
+  .banner-top, .next-course p, .exam-countdown span, .next-exam-place, .login-tag, .user-school,
+  .user-detail, .user-meta p) { color: var(--sea); }
+.campus-android #app-root :is(.gpa-value, .score-value, .stat-item strong, .next-course h2,
+  .exam-countdown strong, .user-meta h2) { color: var(--ink); }
