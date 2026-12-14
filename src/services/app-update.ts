@@ -14,6 +14,8 @@ export interface AppUpdate {
   releaseUrl: string;
   downloadUrl: string | null;
   assetName: string;
+  size?: number;
+  sha256?: string;
 }
 
 function versionParts(value: string): number[] | null {
@@ -68,6 +70,8 @@ export function parseRelease(release: any, current: string): AppUpdate | null {
     releaseUrl: githubUrl(release.html_url) || RELEASES_URL,
     downloadUrl: asset ? githubUrl(asset.browser_download_url) : null,
     assetName: asset?.name || "",
+    size: Number.isSafeInteger(asset?.size) && asset.size > 0 ? asset.size : 0,
+    sha256: /^sha256:[a-f0-9]{64}$/i.test(asset?.digest || "") ? asset.digest.slice(7) : "",
   };
 }
 

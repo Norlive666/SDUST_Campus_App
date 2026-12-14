@@ -1,8 +1,10 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { reactive } from "vue";
-interface State { enabled: boolean; allowed: boolean }
+interface State { enabled: boolean; allowed: boolean; island?: boolean; leadMinutes?: number }
 interface NotificationPlugin {
   status(): Promise<State>;
+  configureIsland(options: { island: boolean; leadMinutes: number }): Promise<State>;
+  islandStatus(): Promise<{ message: string }>;
   initialize(): Promise<State>;
   configure(options: { enabled: boolean }): Promise<State>;
   openSettings(): Promise<void>;
@@ -10,7 +12,7 @@ interface NotificationPlugin {
 }
 const native = registerPlugin<NotificationPlugin>("TimetableNotification");
 export const supportsTimetableNotification = () => Capacitor.getPlatform() === "android";
-export const timetableNotification = reactive({ enabled: true, allowed: false, loaded: false, busy: false });
+export const timetableNotification = reactive({ enabled: true, island: true, leadMinutes: 0, allowed: false, loaded: false, busy: false });
 function apply(state: State) { Object.assign(timetableNotification, state, { loaded: true }); }
 let initializing: Promise<void> | undefined;
 export async function initializeTimetableNotification() {
@@ -35,4 +37,17 @@ export async function openNotificationSettings() {
 }
 export async function consumeNotificationOpen() {
   return supportsTimetableNotification() && (await native.consumeOpen()).open;
+}
+
+export async function setCourseIsland(island: boolean, leadMinutes = timetableNotification.leadMinutes) {
+  if (!supportsTimetableNotification() || timetableNotification.busy) return;
+  timetableNotification.busy = true;
+  try {
+    await initializing;
+    apply(await native.configureIsland({ island, leadMinutes }));
+  } finally { timetableNotification.busy = false; }
+}
+export async function checkCourseIsland() {
+  await refreshNotificationStatus();
+  return (await native.islandStatus()).message;
 }

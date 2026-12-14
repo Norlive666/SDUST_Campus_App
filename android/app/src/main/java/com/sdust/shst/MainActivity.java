@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(CredentialVaultPlugin.class);
         registerPlugin(TimetableWidgetPlugin.class);
         registerPlugin(TimetableNotificationPlugin.class);
+        registerPlugin(CampusUpdatePlugin.class);
         super.onCreate(savedInstanceState);
     }
     @Override public void onResume() {

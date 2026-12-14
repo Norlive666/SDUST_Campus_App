@@ -14,6 +14,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import com.sdust.shst.notification.TimetableNotification;
+import com.sdust.shst.notification.ClassIsland;
 import com.sdust.shst.widget.TimetableWidgetProvider;
 import com.sdust.shst.widget.WidgetSnapshot;
 
@@ -26,7 +27,22 @@ public class TimetableNotificationPlugin extends Plugin {
         JSObject result = new JSObject();
         result.put("enabled", TimetableNotification.enabled(getContext()));
         result.put("allowed", TimetableNotification.allowed(getContext()));
+        result.put("island", ClassIsland.enabled(getContext()));
+        result.put("leadMinutes", ClassIsland.leadMinutes(getContext()));
         return result;
+    }
+    @PluginMethod public void islandStatus(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("message", ClassIsland.status(getContext()));
+        call.resolve(result);
+    }
+    @PluginMethod public void configureIsland(PluginCall call) {
+        Boolean value = call.getBoolean("island");
+        if (value == null || !ClassIsland.configure(getContext(), value, call.getInt("leadMinutes", ClassIsland.leadMinutes(getContext())))) {
+            call.reject("超级岛设置未保存");
+            return;
+        }
+        finish(call);
     }
     @PluginMethod public void status(PluginCall call) { call.resolve(state()); }
     @PluginMethod public void configure(PluginCall call) {

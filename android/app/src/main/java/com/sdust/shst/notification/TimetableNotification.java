@@ -65,7 +65,7 @@ public final class TimetableNotification {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent open = PendingIntent.getActivity(context, 1601, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification notification = new NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification_timetable).setColor(0xFF7965AF)
+            .setSmallIcon(R.drawable.ic_notification_timetable).setColor(0xFF087C79)
             .setContentTitle(content.title).setContentText(content.subtitle).setSubText("今日课表")
             .setStyle(new NotificationCompat.BigTextStyle().setBigContentTitle("今日 " + courses.size() + " 节课")
                 .bigText(content.expanded).setSummaryText(date + " · 第" + week + "周"))
@@ -73,7 +73,16 @@ public final class TimetableNotification {
             .setCategory(NotificationCompat.CATEGORY_STATUS).setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setSilent(true).setOnlyAlertOnce(true).setShowWhen(false).setOngoing(true).setAutoCancel(false)
             .build();
+        ClassIsland.attach(context, notification, ClassWindow.at(courses, minute, now.get(Calendar.SECOND), ClassIsland.leadMinutes(context)));
         try { manager.notify(ID, notification); return true; }
-        catch (SecurityException denied) { manager.cancel(ID); return false; }
+        catch (RuntimeException failure) {
+            if (notification.extras.containsKey("miui.focus.param")) {
+                notification.extras.remove("miui.focus.pics");
+                notification.extras.remove("miui.focus.param");
+                try { manager.notify(ID, notification); return true; } catch (RuntimeException ignored) {}
+            }
+            manager.cancel(ID);
+            return false;
+        }
     }
 }

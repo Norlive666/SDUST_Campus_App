@@ -41,6 +41,9 @@ jobs:
       - name: Test Widget Schedule
         run: pnpm test:widget
 
+      - name: Test Android Campus
+        run: node scripts/test-campus.mjs
+
       - name: Build Web App
         env:
           VITE_APP_VERSION: 1.0.${{ github.run_number }}
@@ -50,6 +53,7 @@ jobs:
         run: pnpm test:server
 
       - name: Package PWA Web App
+        if: ${{ !contains(github.event.head_commit.message, '[android-only]') }}
         run: |
           mkdir -p web-release/server web-release/deploy
           cp -r dist web-release/
@@ -61,6 +65,7 @@ jobs:
           zip -qr "../SDUST_Campus_Web_v1.0.${{ github.run_number }}.zip" .
 
       - name: Upload PWA Web Artifact
+        if: ${{ !contains(github.event.head_commit.message, '[android-only]') }}
         uses: actions/upload-artifact@v4
         with:
           name: web-pwa
@@ -103,6 +108,7 @@ jobs:
           path: release-assets
 
       - name: Download PWA Web Artifact
+        if: ${{ !contains(github.event.head_commit.message, '[android-only]') }}
         uses: actions/download-artifact@v4
         with:
           name: web-pwa
@@ -115,12 +121,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: 山科小站 v1.0.${{ github.run_number }} (Android + PWA)
+          name: 山科小站 v1.0.${{ github.run_number }} (${{ contains(github.event.head_commit.message, '[android-only]') && 'Android' || 'Android + PWA' }})
           draft: false
           prerelease: false
           generate_release_notes: true
-          files: |
-            release-assets/*.apk
-            release-assets/*.zip
+          files: release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

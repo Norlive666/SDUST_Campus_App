@@ -7,6 +7,7 @@ import router from "./router";
 import Vant from "vant";
 import "vant/lib/index.css";
 import "./styles/secondary-pages.css";
+import "./styles/android.css";
 
 const app = createApp(App);
 const pinia = createPinia();

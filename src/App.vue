@@ -1,7 +1,8 @@
 <template>
   <div id="app-root">
     <router-view />
-    <UpdateNotice />
+    <AndroidUpdate v-if="android" />
+    <UpdateNotice v-else />
     <PwaStatus />
   </div>
 </template>
@@ -15,14 +16,18 @@ import { StatusBar, Style } from "@capacitor/status-bar";
 import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import { makeWidgetSnapshot, syncTimetableWidget, supportsNativeWidget } from "./services/timetable-widget";
 import PwaStatus from "./components/PwaStatus.vue";
+import AndroidUpdate from "./components/AndroidUpdate.vue";
 import UpdateNotice from "./components/UpdateNotice.vue";
 import { useUpdateStore } from "./stores/update";
 import { useUserStore } from "./stores/user";
 import { useTimetableStore } from "./stores/timetable";
 
+import { android, theme, refreshTheme } from "./services/android-theme";
 const router = useRouter();
 const openNotification = async () => {
-  if (await consumeNotificationOpen()) await router.push("/timetable");
+  if (!await consumeNotificationOpen()) return;
+  await router.push("/timetable");
+  if (android) window.dispatchEvent(new Event("campus-show-today"));
 };
 const onNotificationOpen = () => { void openNotification().catch(() => {}); };
 const userStore = useUserStore();
@@ -33,6 +38,7 @@ let appListener: PluginListenerHandle | undefined;
 let disposed = false;
 let stopWidgetSync: (() => void) | undefined;
 const refreshCalendar = () => {
+  if (android) refreshTheme();
   const previousWeek = userStore.curWeek;
   userStore.syncCalendar();
   if (timetableStore.selectedWeek === previousWeek) {
@@ -75,7 +81,7 @@ onMounted(async () => {
     } catch (_) {}
     try {
       await StatusBar.setStyle({ style: Style.Light });
-      await StatusBar.setBackgroundColor({ color: "#f6f7fb" });
+      await StatusBar.setBackgroundColor({ color: android ? theme.value.sky : "#f6f7fb" });
     } catch (_) {}
   }
 });

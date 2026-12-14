@@ -1,5 +1,15 @@
 <template>
   <div class="timetable-page">
+    <header v-if="android" class="campus-masthead">
+      <div><span>{{ userStore.curTerm.slice(0, 9) }} 学年 · 第{{ userStore.curTerm.slice(-1) === "1" ? "一" : "二" }}学期</span>
+        <h1>我的课表</h1>
+      </div>
+      <svg viewBox="0 0 128 56" aria-hidden="true">
+        <circle cx="96" cy="14" r="10" fill="#f0b75a"/>
+        <path fill="var(--sea)" opacity=".14" d="M0 47L38 16L47 25L65 8L108 47Z"/>
+        <path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M9 47H119M15 47L58 10L78 28L86 21L115 47M37 47L60 27L83 47M73 35L81 28M50 47V39H64V47M44 53H101"/>
+      </svg>
+    </header>
     <section class="week-toolbar" aria-label="教学周导航">
       <button
         class="icon-btn"
@@ -97,7 +107,7 @@
           v-if="timetableStore.isLoading && !timetableStore.courses.length"
           class="loading-state"
         >
-          <van-loading color="#4f46e5" vertical>正在同步课表…</van-loading>
+          <van-loading :color="android ? 'var(--sea)' : '#4f46e5'" vertical>正在同步课表…</van-loading>
         </div>
         <template v-else>
           <div
@@ -344,7 +354,8 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from "vue";
+import { android } from "../services/android-theme";
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import { Capacitor } from "@capacitor/core";
 import { SessionExpiredError } from "../services/response";
 import { showToast } from "vant";
@@ -581,7 +592,17 @@ watch(() => userStore.curTerm, () => {
   timetableStore.selectedWeek = userStore.curWeek;
   if (userStore.isLoggedIn) void onRefresh();
 });
+function showToday() {
+  userStore.syncCalendar();
+  viewMode.value = "day";
+  showWeekPicker.value = showDetailDialog.value = false;
+  timetableStore.selectedWeek = userStore.curWeek;
+  selectedDay.value = (new Date().getDay() + 6) % 7;
+  window.scrollTo(0, 0);
+}
+onUnmounted(() => window.removeEventListener("campus-show-today", showToday));
 onMounted(() => {
+  if (android) window.addEventListener("campus-show-today", showToday);
   userStore.init();
   timetableStore.init();
   if (userStore.curWeek && userStore.curWeek > 0) {

@@ -8,11 +8,14 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Build;
 import android.view.View;
 import android.widget.RemoteViews;
 import com.sdust.shst.MainActivity;
 import com.sdust.shst.R;
 import com.sdust.shst.notification.TimetableNotification;
+import com.sdust.shst.notification.ClassWindow;
+import com.sdust.shst.notification.ClassIsland;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.List;
@@ -41,9 +44,20 @@ public class TimetableWidgetProvider extends AppWidgetProvider {
         next.set(Calendar.SECOND, 5); next.set(Calendar.MILLISECOND, 0);
         long target = next.getTimeInMillis();
         Calendar now = Calendar.getInstance();
-        for (int minute : WidgetSchedule.STARTS) target = nextBoundary(now, minute, target);
+        boolean island = TimetableNotification.enabled(context) && ClassIsland.enabled(context);
+        int lead = ClassIsland.leadMinutes(context);
+        for (int minute : WidgetSchedule.STARTS) {
+            if (island && lead != ClassWindow.ALL_DAY) target = nextBoundary(now, minute - lead, target);
+            target = nextBoundary(now, minute, target);
+        }
         for (int minute : WidgetSchedule.ENDS) target = nextBoundary(now, minute, target);
-        // Inexact alarm, no exact-alarm or background location permission required.
+        // Use the most accurate boundary the system already allows; no new alarm permission.
+        if (island && (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms())) {
+            try {
+                alarms.setExact(AlarmManager.RTC, target, intent);
+                return;
+            } catch (SecurityException ignored) { /* permission changed during scheduling */ }
+        }
         alarms.set(AlarmManager.RTC, target, intent);
     }
     private static long nextBoundary(Calendar now, int minute, long current) {

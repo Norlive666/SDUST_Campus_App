@@ -68,22 +68,23 @@
         ><van-icon aria-hidden="true" name="arrow" class="row-arrow" />
       </button>
     </div>
-    <div class="section-heading"><h2>关于应用</h2></div>
-    <div class="settings-card">
-      <button class="setting-row" :disabled="updateStore.checking" @click="onCheckUpdate">
-        <span class="setting-icon lavender"><van-icon aria-hidden="true" name="upgrade" /></span>
-        <span class="setting-copy"><strong>检查更新</strong><small>{{ updateStore.checking ? "正在检查新版本…" : "检查是否有新版本" }}</small></span>
-        <van-loading v-if="updateStore.checking" size="17" /><van-icon v-else aria-hidden="true" name="arrow" class="row-arrow" />
-      </button>
-      <button class="setting-row" @click="showAboutDialog = true">
-        <span class="setting-icon sand"><van-icon aria-hidden="true" name="info-o" /></span
-        ><span class="setting-copy"
-          ><strong>关于山科小站</strong
-          ><small>陪你度过每一个校园日常</small></span
-        ><span class="version-text">v{{ version }}</span
-        ><van-icon aria-hidden="true" name="arrow" class="row-arrow" />
-      </button>
-    </div>
+    <template v-if="android">
+      <div class="section-heading"><h2>主题色</h2><span>{{ weekly ? "本周" : "固定" }} · {{ theme.name }}</span></div>
+      <div class="settings-card">
+        <div class="setting-row">
+          <span class="setting-copy"><strong>每周随机换色</strong><small>每周一换一种颜色，点选下方色块即可固定</small></span>
+          <van-switch :model-value="weekly" aria-label="每周随机换色" size="22px" @update:model-value="toggleWeekly" />
+        </div>
+      </div>
+      <div class="theme-options" role="group" aria-label="主题色">
+        <button v-for="option in themes" :key="option.id" type="button"
+          :style="{ '--swatch': option.accent }" :aria-pressed="option.id === theme.id"
+          @click="chooseTheme(option.id)">
+          <i><van-icon v-if="option.id === theme.id" name="success" /></i>{{ option.name }}
+        </button>
+      </div>
+      <div class="section-heading"><h2>课表与通知</h2></div>
+    </template>
     <div v-if="supportsNativeWidget()" class="settings-card pwa-install-card">
       <button class="setting-row" :disabled="addingWidget" @click="onAddWidget">
         <span class="setting-icon lavender"><van-icon name="apps-o" /></span>
@@ -100,10 +101,49 @@
         <van-switch :model-value="timetableNotification.enabled" :loading="timetableNotification.busy"
           :disabled="!timetableNotification.loaded" size="22px" aria-labelledby="notification-label" @update:model-value="onNotificationToggle" />
       </div>
+      <div class="setting-row">
+        <span class="setting-icon sage"><van-icon name="clock-o" /></span>
+        <span class="setting-copy"><strong id="island-label">小米超级岛</strong>
+          <small>{{ !timetableNotification.enabled ? "需先开启锁屏课表通知" : !timetableNotification.allowed ? "请先允许系统通知" : timetableNotification.island ? "课前显示上课时间，课中显示下课时间" : "已关闭，保留普通课表通知" }}</small>
+        </span>
+        <van-switch :model-value="timetableNotification.island" :loading="timetableNotification.busy"
+          :disabled="!timetableNotification.loaded || !timetableNotification.enabled" size="22px" aria-labelledby="island-label" @update:model-value="toggleIsland" />
+      </div>
+      <button v-if="timetableNotification.enabled && timetableNotification.island" class="setting-row"
+        :disabled="!timetableNotification.loaded || timetableNotification.busy" @click="showLead = true">
+        <span class="setting-icon lavender"><van-icon name="underway-o" /></span>
+        <span class="setting-copy"><strong>课前显示时间</strong>
+          <small>{{ timetableNotification.leadMinutes ? "上课后继续显示至本节课结束" : "当天有课就显示下一节，最后一节下课后收起" }}</small>
+        </span>
+        <span class="island-choice">{{ leadLabel }}</span><van-icon name="arrow" class="row-arrow" />
+      </button>
+      <van-action-sheet v-model:show="showLead" title="课前显示时间" cancel-text="取消"
+        :actions="leadOptions" close-on-click-action @select="setLead" />
+      <button v-if="timetableNotification.enabled && timetableNotification.island" class="setting-row" @click="detectIsland">
+        <span class="setting-icon sage"><van-icon name="passed" /></span>
+        <span class="setting-copy"><strong>检测超级岛支持</strong><small>{{ islandStatus || "查看本机焦点通知授权状态" }}</small></span>
+        <van-icon name="replay" class="row-arrow" />
+      </button>
       <button v-if="timetableNotification.enabled" class="setting-row" @click="onNotificationSettings">
         <span class="setting-icon sand"><van-icon name="setting-o" /></span>
         <span class="setting-copy"><strong>锁屏显示设置</strong><small>请允许锁屏通知并显示通知内容</small></span>
         <van-icon name="arrow" class="row-arrow" />
+      </button>
+    </div>
+    <div class="section-heading"><h2>关于应用</h2></div>
+    <div class="settings-card">
+      <button class="setting-row" :disabled="updateStore.checking" @click="onCheckUpdate">
+        <span class="setting-icon lavender"><van-icon aria-hidden="true" name="upgrade" /></span>
+        <span class="setting-copy"><strong>检查更新</strong><small>{{ updateStore.checking ? "正在检查新版本…" : "检查是否有新版本" }}</small></span>
+        <van-loading v-if="updateStore.checking" size="17" /><van-icon v-else aria-hidden="true" name="arrow" class="row-arrow" />
+      </button>
+      <button class="setting-row" @click="showAboutDialog = true">
+        <span class="setting-icon sand"><van-icon aria-hidden="true" name="info-o" /></span
+        ><span class="setting-copy"
+          ><strong>关于山科小站</strong
+          ><small>陪你度过每一个校园日常</small></span
+        ><span class="version-text">v{{ version }}</span
+        ><van-icon aria-hidden="true" name="arrow" class="row-arrow" />
       </button>
     </div>
     <van-dialog v-model:show="showWidgetHelp" title="添加今日课表" confirm-button-text="知道了">
@@ -184,6 +224,7 @@
   </main>
 </template>
 <script setup lang="ts">
+import { android, theme, themes, chooseTheme, weekly, toggleWeekly } from "../services/android-theme";
 import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { showToast, showConfirmDialog } from "vant";
@@ -196,7 +237,25 @@ import { useUpdateStore } from "../stores/update";
 import { Capacitor } from "@capacitor/core";
 import { pwa, checkWebUpdate } from "../services/pwa";
 import { makeWidgetSnapshot, syncTimetableWidget, requestTimetableWidget, supportsNativeWidget } from "../services/timetable-widget";
-import { timetableNotification, supportsTimetableNotification, refreshNotificationStatus, setTimetableNotification, openNotificationSettings } from "../services/timetable-notification";
+import { checkCourseIsland, setCourseIsland, timetableNotification, supportsTimetableNotification, refreshNotificationStatus, setTimetableNotification, openNotificationSettings } from "../services/timetable-notification";
+const showLead = ref(false);
+const leadOptions = [0, 120, 60, 30, 20, 10].map(value => ({
+  value, name: value === 0 ? "全天课前" : value >= 60 ? "提前 " + value / 60 + " 小时" : "提前 " + value + " 分钟",
+}));
+const leadLabel = computed(() => leadOptions.find(o => o.value === timetableNotification.leadMinutes)?.name);
+async function setLead(option: { value: number }) {
+  try { await setCourseIsland(true, option.value); }
+  catch { showToast("课前显示时间未保存，请重试"); }
+}
+const islandStatus = ref("");
+async function detectIsland() {
+  try { islandStatus.value = await checkCourseIsland(); }
+  catch { islandStatus.value = "暂时无法读取，请检查系统通知设置"; }
+}
+async function toggleIsland(enabled: boolean) {
+  try { await setCourseIsland(enabled); islandStatus.value = ""; }
+  catch { showToast("超级岛设置未保存，请重试"); }
+}
 const onNotificationToggle = async (enabled: boolean) => {
   try {
     await setTimetableNotification(enabled);
