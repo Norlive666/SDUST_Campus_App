@@ -61,14 +61,20 @@ public final class TimetableNotification {
         createChannel(context);
         List<WidgetSchedule.Course> courses = WidgetSchedule.today(snapshot.courses, week, now);
         int minute = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
-        NotificationContent content = new NotificationContent(courses, minute);
-        String date = new SimpleDateFormat("M月d日 EEEE", Locale.SIMPLIFIED_CHINESE).format(now.getTime());
-        Notification notification = builder(context)
-            .setContentTitle(content.title).setContentText(content.subtitle).setSubText("今日课表")
-            .setStyle(new NotificationCompat.BigTextStyle().setBigContentTitle("今日 " + courses.size() + " 节课")
-                .bigText(content.expanded).setSummaryText(date + " · 第" + week + "周"))
-            .build();
-        ClassIsland.attach(context, notification, ClassWindow.at(courses, minute, now.get(Calendar.SECOND), ClassIsland.leadMinutes(context)));
+        ClassWindow window = ClassIsland.enabled(context) && ClassIsland.supported(context)
+            ? ClassWindow.at(courses, minute, now.get(Calendar.SECOND), ClassIsland.leadMinutes(context)) : null;
+        Notification notification;
+        if (window != null) {
+            notification = courseNotification(context, window, false);
+        } else {
+            NotificationContent content = new NotificationContent(courses, minute);
+            String date = new SimpleDateFormat("M月d日 EEEE", Locale.SIMPLIFIED_CHINESE).format(now.getTime());
+            notification = builder(context, ID, -1)
+                .setContentTitle(content.title).setContentText(content.subtitle).setSubText("今日课表")
+                .setStyle(new NotificationCompat.BigTextStyle().setBigContentTitle("今日 " + courses.size() + " 节课")
+                    .bigText(content.expanded).setSummaryText(date + " · 第" + week + "周"))
+                .build();
+        }
         try { manager.notify(ID, notification); return true; }
         catch (RuntimeException failure) {
             if (ClassIsland.hasExtension(notification)) {
@@ -80,11 +86,28 @@ public final class TimetableNotification {
         }
     }
 
-    private static NotificationCompat.Builder builder(Context context) {
+    // HyperOS can expand either its own template or Android's BigTextStyle.
+    // Both must describe the same single course, even if promotion is denied.
+    private static Notification courseNotification(Context context, ClassWindow window, boolean test) {
+        String phase = test ? "30 秒后结束" : window.phase();
+        NotificationCompat.Builder builder = builder(context, test ? TEST_ID : ID, test ? -1 : window.course.section)
+            .setContentTitle(window.course.name).setContentText(window.room() + " · " + window.label())
+            .setSubText(phase)
+            .setStyle(new NotificationCompat.BigTextStyle().setBigContentTitle(window.course.name)
+                .bigText(window.details())
+                .setSummaryText(phase + " · " + window.label()));
+        if (test) builder.setTimeoutAfter(window.secondsLeft * 1000L);
+        Notification note = builder.build();
+        ClassIsland.attach(context, note, window);
+        return note;
+    }
+
+    private static NotificationCompat.Builder builder(Context context, int requestId, int section) {
         Intent launch = new Intent(context, MainActivity.class).setAction(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER).putExtra("open_timetable", true)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent open = PendingIntent.getActivity(context, 1601, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (section >= 0) launch.putExtra("course_section", section);
+        PendingIntent open = PendingIntent.getActivity(context, requestId, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         // Channel-level silence keeps this standalone. Compat.setSilent would add a group.
         return new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification_timetable).setColor(0xFF486F70)
@@ -99,9 +122,7 @@ public final class TimetableNotification {
     public static String testIsland(Context context) {
         if (!canTest(context)) return "请先检查系统通知权限和超级岛开关";
         createChannel(context);
-        Notification note = builder(context).setContentTitle("超级岛测试")
-            .setContentText("山科小站 · 30 秒后自动结束").setTimeoutAfter(30000L).build();
-        ClassIsland.attachTest(context, note);
+        Notification note = courseNotification(context, ClassWindow.preview(), true);
         if (!ClassIsland.hasExtension(note)) return "本机未能生成超级岛数据，请检查系统协议版本";
         try {
             NotificationManagerCompat.from(context).notify(TEST_ID, note);
@@ -123,7 +144,7 @@ public final class TimetableNotification {
         int minute = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
         if (WidgetSchedule.firstUpcoming(courses, minute) >= courses.size()) return "今天的课程已结束";
         ClassWindow window = ClassWindow.at(courses, minute, now.get(Calendar.SECOND), ClassIsland.leadMinutes(context));
-        return window == null ? "还没到设置的课前显示时间" : "当前应显示 " + window.label();
+        return window == null ? "还没到设置的课前显示时间" : "当前应显示 " + window.summary();
     }
 
     public static String diagnose(Context context) {

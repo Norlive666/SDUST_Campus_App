@@ -11,7 +11,7 @@ export interface WidgetSnapshot {
   weekAnchor: { week: number; monday: string } | null;
   validUntil?: string;
   validFrom?: string;
-  courses: { name: string; room: string; day: number; section: number; weeks: number[] }[];
+  courses: { name: string; room: string; teacher: string; day: number; section: number; weeks: number[] }[];
 }
 const widget = registerPlugin<WidgetPlugin>("TimetableWidget");
 export const supportsNativeWidget = () => Capacitor.getPlatform() === "android";
@@ -35,7 +35,8 @@ export function makeWidgetSnapshot(user: { isLoggedIn: boolean; curTerm?: string
     ...validity,
     weekAnchor: anchor ? { week: anchor.week, monday: anchor.monday } : null,
     courses: hasCache ? (Array.isArray(courses) ? courses : []).slice(0, 500).filter(c => c && Number.isInteger(c.day) && c.day >= 0 && c.day <= 6 && Number.isInteger(c.section) && c.section >= 0 && c.section < 5)
-      .map(c => ({ name: String(c.name || "").slice(0, 80), room: String(c.classroom || "").slice(0, 60), day: c.day, section: c.section,
+      .map(c => ({ name: String(c.name || "").slice(0, 80), room: String(c.classroom || "").slice(0, 60),
+        teacher: String(c.teacher || "").slice(0, 40), day: c.day, section: c.section,
         weeks: (Array.isArray(c.weeks) ? c.weeks : []).filter(w => Number.isInteger(w) && w >= 1 && w <= 25).slice(0, 25) })) : [],
   };
 }

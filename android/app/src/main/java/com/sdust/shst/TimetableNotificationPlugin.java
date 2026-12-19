@@ -101,7 +101,13 @@ public class TimetableNotificationPlugin extends Plugin {
     @PluginMethod public void consumeOpen(PluginCall call) {
         Intent intent = getActivity().getIntent();
         boolean open = intent != null && intent.getBooleanExtra("open_timetable", false);
-        if (open) intent.removeExtra("open_timetable");
-        JSObject result = new JSObject(); result.put("open", open); call.resolve(result);
+        JSObject result = new JSObject();
+        result.put("open", open);
+        if (open) {
+            result.put("section", intent.getIntExtra("course_section", -1));
+            intent.removeExtra("open_timetable");
+            intent.removeExtra("course_section");
+        }
+        call.resolve(result);
     }
 }

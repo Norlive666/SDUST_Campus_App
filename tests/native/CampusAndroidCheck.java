@@ -35,6 +35,23 @@ public class CampusAndroidCheck {
         }
         check(!ClassWindow.validLead(-1) && !ClassWindow.validLead(999));
         check(ClassWindow.compact("中😀文字符", 3).equals("中😀…"));
+        List<Course> sessions = Arrays.asList(
+            new Course("信号与系统", "青岛校区 J1-302室", 0, 0, Arrays.asList(1), "陈老师"),
+            new Course("概率论", "J3-105", 0, 1, Arrays.asList(1)));
+        ClassWindow before = ClassWindow.at(sessions, 470, 0, 0);
+        ClassWindow during = ClassWindow.at(sessions, 480, 0, 0);
+        ClassWindow between = ClassWindow.at(sessions, 590, 0, 0);
+        check(before.summary().equals("J1-302 08:00") && before.phase().equals("下一节课"));
+        check(during.summary().equals("J1-302 09:50") && during.phase().equals("正在上课"));
+        check(during.course.name.equals("信号与系统") && during.details().equals(
+            "青岛校区 J1-302室\n第 1–2 节 · 08:00–09:50\n任课教师 · 陈老师"));
+        check(before.locationAndTeacher().equals("青岛校区 J1-302室 · 陈老师"));
+        check(between.summary().equals("J3-105 10:10") && between.course.name.equals("概率论"));
+        check(between.details().equals("J3-105\n第 3–4 节 · 10:10–12:00"));
+        check(ClassWindow.at(sessions, 720, 0, 0) == null);
+        check(at(1140, 0).period().equals("第 9–10 节 · 19:00–20:50"));
+        Course unknown = new Course("体育", " ", 0, 0, Arrays.asList(1));
+        check(ClassWindow.at(Collections.singletonList(unknown), 400, 0, 0).summary().equals("教室待定 08:00"));
     }
     static byte[] data = {80,75,3,4,1,2,3,4};
     static int calls;

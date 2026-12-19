@@ -93,42 +93,45 @@ public final class ClassIsland {
         for (String key : new String[]{PARAM, PICS, REQUEST, CRITICAL}) note.extras.remove(key);
     }
 
+    static boolean supported(Context ctx) {
+        if (Build.VERSION.SDK_INT >= 36) return true;
+        if (Build.VERSION.SDK_INT < 23 || !miDevice()) return false;
+        int version = protocol(ctx);
+        return version != 1 && version != 2;
+    }
+
+    static JSONObject payload(ClassWindow window) throws JSONException {
+        JSONObject pic = new JSONObject().put("type", 1).put("pic", PIC);
+        JSONObject left = new JSONObject().put("type", 1).put("picInfo", pic)
+            .put("textInfo", new JSONObject().put("title", window.shortRoom()));
+        JSONObject right = new JSONObject().put("type", 2)
+            .put("textInfo", new JSONObject().put("title", window.clock));
+        JSONObject big = new JSONObject().put("imageTextInfoLeft", left).put("imageTextInfoRight", right);
+        JSONObject island = new JSONObject().put("islandProperty", 1).put("islandOrder", false)
+            .put("islandTimeout", window.secondsLeft).put("bigIslandArea", big)
+            .put("smallIslandArea", new JSONObject().put("picInfo", pic));
+        JSONObject base = new JSONObject().put("type", 2)
+            .put("title", ClassWindow.compact(window.course.name, 48))
+            .put("content", window.locationAndTeacher() + " · " + window.period());
+        JSONObject param = new JSONObject().put("protocol", 1).put("business", "campus_course")
+            .put("timeout", 1440).put("updatable", true).put("reopen", "reopen").put("filterWhenNoPermission", false)
+            .put("islandFirstFloat", false).put("enableFloat", false)
+            .put("ticker", window.summary()).put("tickerPic", PIC).put("aodTitle", window.summary())
+            .put("param_island", island).put("baseInfo", base)
+            .put("hintInfo", new JSONObject().put("type", 1).put("title", window.label()));
+        return new JSONObject().put("param_v2", param);
+    }
+
     static void attach(Context ctx, Notification note, ClassWindow window) {
-        if (window == null || !enabled(ctx)) return;
-        String room = ClassWindow.compact(window.course.room, 18);
-        String phase = window.inClass ? "正在上课" : "下一节课";
-        attach(ctx, note, ClassWindow.compact(window.course.name, 24), phase,
-            room.isEmpty() ? "教室待定" : room, window.clock, window.label(), window.secondsLeft);
-    }
-
-    static void attachTest(Context ctx, Notification note) {
-        attach(ctx, note, "山科小站", "超级岛测试", "30 秒后结束", "测试", "30 秒", 30);
-    }
-
-    private static void attach(Context ctx, Notification note, String name, String phase, String room,
-                               String clock, String label, int seconds) {
         // The system can use live updates independently of Xiaomi's focus permission.
         if (Build.VERSION.SDK_INT >= 36) {
             note.extras.putBoolean(REQUEST, true);
-            note.extras.putString(CRITICAL, clock);
+            note.extras.putString(CRITICAL, window.summary());
         }
         if (Build.VERSION.SDK_INT < 23 || !miDevice()) return;
         int version = protocol(ctx);
         if (version == 1 || version == 2) return;
         try {
-            JSONObject pic = new JSONObject().put("type", 1).put("pic", PIC);
-            JSONObject left = new JSONObject().put("type", 1).put("picInfo", pic);
-            JSONObject big = new JSONObject().put("imageTextInfoLeft", left)
-                .put("textInfo", new JSONObject().put("title", clock));
-            JSONObject island = new JSONObject().put("islandProperty", 1).put("islandOrder", false)
-                .put("islandTimeout", seconds).put("bigIslandArea", big)
-                .put("smallIslandArea", new JSONObject().put("picInfo", pic));
-            JSONObject param = new JSONObject().put("protocol", 1).put("business", "campus_course")
-                .put("timeout", 1440).put("updatable", true).put("reopen", "reopen").put("filterWhenNoPermission", false)
-                .put("islandFirstFloat", false).put("enableFloat", false)
-                .put("ticker", phase).put("tickerPic", PIC).put("param_island", island)
-                .put("baseInfo", new JSONObject().put("type", 2).put("title", name).put("content", phase + " · " + room))
-                .put("hintInfo", new JSONObject().put("type", 1).put("title", label));
             // SystemUI can read this icon without resolving our vector in a foreign package.
             Drawable icon = ctx.getDrawable(R.drawable.ic_course_island);
             if (icon == null) return;
@@ -138,7 +141,7 @@ public final class ClassIsland {
             Bundle pics = new Bundle();
             pics.putParcelable(PIC, Icon.createWithBitmap(bitmap));
             note.extras.putBundle(PICS, pics);
-            note.extras.putString(PARAM, new JSONObject().put("param_v2", param).toString());
+            note.extras.putString(PARAM, payload(window).toString());
         } catch (JSONException | RuntimeException ignored) {
             note.extras.remove(PICS);
             note.extras.remove(PARAM);

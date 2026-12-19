@@ -15,10 +15,14 @@ public final class WidgetSchedule {
     public static final int[] ENDS = {590, 720, 950, 1080, 1250};
     public static final int[] STARTS = {480, 610, 840, 970, 1140};
     public static final class Course {
-        public final String name, room;
+        public final String name, room, teacher;
         public final int day, section;
         public final List<Integer> weeks;
         public Course(String name, String room, int day, int section, List<Integer> weeks) {
+            this(name, room, day, section, weeks, "");
+        }
+        public Course(String name, String room, int day, int section, List<Integer> weeks, String teacher) {
+            this.teacher = teacher;
             this.name = name; this.room = room; this.day = day; this.section = section; this.weeks = weeks;
         }
     }

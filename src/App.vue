@@ -8,7 +8,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, watch } from "vue";
+import { nextTick, onMounted, onUnmounted, watch } from "vue";
 import { useRouter } from "vue-router";
 import { initializeTimetableNotification, refreshNotificationStatus, consumeNotificationOpen } from "./services/timetable-notification";
 import { App as NativeApp } from "@capacitor/app";
@@ -25,9 +25,11 @@ import { useTimetableStore } from "./stores/timetable";
 import { android, refreshTheme } from "./services/android-theme";
 const router = useRouter();
 const openNotification = async () => {
-  if (!await consumeNotificationOpen()) return;
+  const target = await consumeNotificationOpen();
+  if (!target?.open) return;
   await router.push("/timetable");
-  if (android) window.dispatchEvent(new Event("campus-show-today"));
+  await nextTick();
+  window.dispatchEvent(new CustomEvent("campus-show-today", { detail: target.section }));
 };
 const onNotificationOpen = () => { void openNotification().catch(() => {}); };
 const userStore = useUserStore();

@@ -39,7 +39,8 @@ public final class WidgetSnapshot {
                     int week = rawWeeks.optInt(n, 0); if (week >= 1 && week <= 25) weeks.add(week);
                 }
                 String name = trim(row.optString("name", ""), 80);
-                if (!name.isEmpty()) result.courses.add(new WidgetSchedule.Course(name, trim(row.optString("room", ""), 60), day, section, weeks));
+                if (!name.isEmpty()) result.courses.add(new WidgetSchedule.Course(name,
+                    trim(row.optString("room", ""), 60), day, section, weeks, trim(row.optString("teacher", ""), 40)));
             }
         } catch (Exception ignored) { result.hasCache = false; }
         return result;

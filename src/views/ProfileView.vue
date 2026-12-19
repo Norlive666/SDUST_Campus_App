@@ -124,7 +124,7 @@
       <div class="setting-row">
         <span class="setting-icon sage"><van-icon name="clock-o" /></span>
         <span class="setting-copy"><strong id="island-label">小米超级岛</strong>
-          <small>{{ !timetableNotification.enabled ? "需先开启锁屏课表通知" : !timetableNotification.allowed ? "请先允许系统通知" : timetableNotification.island ? "课前显示上课时间，课中显示下课时间" : "已关闭，保留普通课表通知" }}</small>
+          <small>{{ !timetableNotification.enabled ? "需先开启锁屏课表通知" : !timetableNotification.allowed ? "请先允许系统通知" : timetableNotification.island ? "显示教室和上课或下课时间，展开查看本节详情" : "已关闭，保留普通课表通知" }}</small>
         </span>
         <van-switch :model-value="timetableNotification.island" :loading="timetableNotification.busy"
           :disabled="!timetableNotification.loaded || !timetableNotification.enabled" size="22px" aria-labelledby="island-label" @update:model-value="toggleIsland" />

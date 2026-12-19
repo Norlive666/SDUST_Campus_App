@@ -582,12 +582,17 @@ watch(() => userStore.curTerm, () => {
   timetableStore.selectedWeek = userStore.curWeek;
   if (userStore.isLoggedIn) void onRefresh();
 });
-function showToday() {
+function showToday(event: Event) {
   userStore.syncCalendar();
   viewMode.value = "day";
   showWeekPicker.value = showDetailDialog.value = false;
   timetableStore.selectedWeek = userStore.curWeek;
-  selectedDay.value = (new Date().getDay() + 6) % 7;
+  const now = new Date();
+  selectedDay.value = (now.getDay() + 6) % 7;
+  const section = (event as CustomEvent<number>).detail;
+  const currentTime = now.toTimeString().slice(0, 5);
+  const course = dayCourses.value.find(c => c.section === section && timeSlots[c.section]?.end > currentTime);
+  if (course) openCourseDetail(course);
   window.scrollTo(0, 0);
 }
 onUnmounted(() => window.removeEventListener("campus-show-today", showToday));

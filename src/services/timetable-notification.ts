@@ -9,7 +9,7 @@ interface NotificationPlugin {
   initialize(): Promise<State>;
   configure(options: { enabled: boolean }): Promise<State>;
   openSettings(): Promise<void>;
-  consumeOpen(): Promise<{ open: boolean }>;
+  consumeOpen(): Promise<{ open: boolean; section?: number }>;
 }
 const native = registerPlugin<NotificationPlugin>("TimetableNotification");
 export const supportsTimetableNotification = () => Capacitor.getPlatform() === "android";
@@ -37,7 +37,7 @@ export async function openNotificationSettings() {
   if (supportsTimetableNotification()) await native.openSettings();
 }
 export async function consumeNotificationOpen() {
-  return supportsTimetableNotification() && (await native.consumeOpen()).open;
+  return supportsTimetableNotification() ? native.consumeOpen() : undefined;
 }
 
 export async function setCourseIsland(island: boolean, leadMinutes = timetableNotification.leadMinutes) {
