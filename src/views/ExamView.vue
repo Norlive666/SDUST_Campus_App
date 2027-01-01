@@ -98,7 +98,8 @@
           <div class="exam-card-header">
             <span class="exam-symbol"
               ><van-icon aria-hidden="true" name="notes-o" /></span
-            ><span
+            ><span v-if="exam.courseEnd" class="exam-kind">结课考试</span>
+            <span
               class="exam-status"
               :class="{
                 urgent:
@@ -264,11 +265,21 @@ const loadExams = async (): Promise<boolean> => {
   loading.value = true;
 
   try {
-    const data = await api.getExams(term === "all" ? "" : term);
-    if (id !== requestId) return false;
-    saveExamCache(term, data);
+    // 两个查询接口都要求指定学期，传空学期会得到空表。
+    const terms = term === "all"
+      ? termOptions.value.slice(1).map(option => option.value)
+      : [term];
+    const data: ExamItem[] = [];
+    for (const semester of terms) {
+      const { rows, warning } = await api.getExams(semester, readExamCache(semester));
+      if (id !== requestId) return false;
+      if (warning) loadError.value = warning + "，部分安排可能不是最新的，请稍后刷新。";
+      saveExamCache(semester, rows);
+      data.push(...rows);
+    }
+    if (term === "all") saveExamCache(term, data);
     rawExams.value = data;
-    return true;
+    return !loadError.value;
   } catch (error) {
     if (id === requestId) {
       needsLogin.value = error instanceof SessionExpiredError;
@@ -468,6 +479,11 @@ onMounted(() => {
   color: #ad9cc9;
   background: #f2eef9;
   font-size: 17px;
+}
+.exam-kind {
+  margin-right: auto;
+  font-size: 12px;
+  color: #655592;
 }
 .exam-status {
   padding: 5px 8px;

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const PREFIX = '/api/jsxsd/';
 const COOKIE_PREFIX = 'sdust_proxy_';
 const ROUTES = new Set(['', 'verifycode.servlet', 'xk/LoginToXk', 'grxx/xsxx', 'framework/xsMainV.htmlx',
-  'xskb/xskb_list.do', 'kscj/cjcx_query', 'kscj/cjcx_list', 'xsks/xsksap_list', 'xsks/xsks_list']);
+  'xskb/xskb_list.do', 'kscj/cjcx_query', 'kscj/cjcx_list', 'xsks/xsksap_list', 'xsks/xsks_list', 'xsks/xsstk_list']);
 const PAGES = new Set(['/', '/login', '/timetable', '/grade', '/exam', '/profile']);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };

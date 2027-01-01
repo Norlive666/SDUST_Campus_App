@@ -158,6 +158,7 @@ test("grades default to the current term and both pages request fresh data on re
   await page.route("**/api/jsxsd/**", (route) => {
     const request = route.request();
     const params = new URLSearchParams(request.postData() || "");
+    if (request.url().includes("xsstk_list")) return route.fulfill({ json: { code: 0, count: 0, data: [] } });
     if (request.url().includes("cjcx_query")) return route.fulfill({ body: "成绩查询条件" });
     if (request.url().includes("cjcx_list")) {
       gradeTerms.push(params.get("kksj") || "");
@@ -184,6 +185,64 @@ test("grades default to the current term and both pages request fresh data on re
   }
   expect(gradeTerms).toEqual([term, term]);
   expect(examTerms).toEqual([term, term]);
+});
+
+test("course-end exams are paged, merged with scheduled exams and retained on a partial failure", async ({ page }) => {
+  const term = "2024-2025-1";
+  const requests: string[] = [];
+  await page.route("**/api/jsxsd/xsks/xsksap_list", route => route.fulfill({
+    json: { code: 0, count: 1, data: [{ kskcmc: "常规考试", kssj: "2025-01-15 09:00~11:00", zwh: "17" }] },
+  }));
+  await page.route("**/api/jsxsd/xsks/xsstk_list", route => {
+    const params = new URLSearchParams(route.request().postData() || "");
+    requests.push([params.get("xnxqid"), params.get("pageNum"), params.has("kslb")].join("/"));
+    const row = params.get("pageNum") === "1"
+      ? { kc_mc: "课程设计", js_mc: "J2-201室", kssj: "2025-01-10 14:00-15:50" }
+      : { kc_mc: "常规考试", kssj: "2025-01-15 09:00-11:00" };
+    return route.fulfill({ json: { code: 0, count: 2, data: [row] } });
+  });
+  await page.getByRole("tab", { name: "考试" }).click();
+  const cards = page.locator(".exam-card");
+  await expect(cards).toHaveCount(2);
+  expect(requests).toEqual([`${term}/1/true`, `${term}/2/true`]);
+  await expect(cards.first()).toContainText("结课考试");
+  await expect(cards.first()).toContainText("J2-201室");
+  await expect(cards.last().locator(".exam-seat")).toContainText("17");
+  await page.route("**/api/jsxsd/xsks/xsstk_list", route => route.abort());
+  await page.getByRole("button", { name: "刷新考试" }).click();
+  await expect(page.locator(".sync-notice")).toContainText("结课考试暂未同步");
+  await expect(cards).toHaveCount(2);
+});
+
+test("all semesters includes course-end exams even when the ordinary schedule is empty", async ({ page }) => {
+  const requests: string[] = [];
+  await page.route("**/api/jsxsd/xsks/**", route => {
+    const term = new URLSearchParams(route.request().postData() || "").get("xnxqid") || "";
+    requests.push(term);
+    const data = route.request().url().endsWith("xsstk_list") && term === "2023-2024-2"
+      ? [{ kc_mc: "历史结课考试", kssj: "2024-06-10 14:00-15:50" }] : [];
+    return route.fulfill({ json: { code: 0, count: data.length, data } });
+  });
+  await page.getByRole("tab", { name: "考试" }).click();
+  await expect(page.getByText("暂无考试安排", { exact: true })).toBeVisible();
+  expect(requests).toEqual(["2024-2025-1", "2024-2025-1"]);
+  await page.locator(".term-button").click();
+  await page.getByText("全部学期", { exact: true }).click();
+  await expect(page.locator(".exam-card")).toContainText("历史结课考试");
+  expect(requests).not.toContain("");
+});
+
+test("evaluation restriction explains how to unlock grades without retrying or clearing cache", async ({ page }) => {
+  let queries = 0;
+  await page.route("**/api/jsxsd/kscj/cjcx_query", route => route.fulfill({ body: "查询条件" }));
+  await page.route("**/api/jsxsd/kscj/cjcx_list", route => {
+    queries++;
+    return route.fulfill({ json: { code: 1, msg: "评教未完成，不能查询成绩！", data: [] } });
+  });
+  await page.getByRole("tab", { name: "成绩" }).click();
+  await expect(page.locator(".sync-notice")).toContainText("请先在教务系统完成评教");
+  await expect(page.locator(".grade-item-card")).toContainText("缓存成绩");
+  expect(queries).toBe(1);
 });
 
 test("cookie attributes are removed, multiple cookies merged, expired cookies deleted", async ({

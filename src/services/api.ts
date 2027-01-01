@@ -2,6 +2,7 @@ import { http } from "./http";
 import { credentials } from "./credentials";
 import { recognizeVerifyCode } from "./captcha";
 import {
+  EvaluationRequiredError,
   isLoginResponse,
   requireDataPage,
   SessionExpiredError,
@@ -127,11 +128,11 @@ class ApiService {
       const response = await this.authenticatedRequest(request);
       if (version !== this.sessionVersion) throw new SessionExpiredError();
       requireDataPage(response.data, kind);
-      const parsed = parse(response.data);
       let json: any = response.data;
       if (typeof json === "string") { try { json = JSON.parse(json); } catch (_) { json = null; } }
+      const parsed = parse(json ?? response.data);
       const metadata = json?.data && !Array.isArray(json.data) ? json.data : json;
-      const total = Number(metadata?.total ?? metadata?.recordsTotal ?? json?.total);
+      const total = Number(metadata?.total ?? metadata?.recordsTotal ?? json?.total ?? (kind === "exams" ? json?.count : undefined));
       const pages = Number(metadata?.pages ?? metadata?.totalPages);
       const hasMore = Number.isFinite(total) ? rows.length + parsed.length < total : Number.isFinite(pages) ? page < pages : metadata?.hasNext === true;
       if (parsed.length) {
@@ -378,7 +379,7 @@ class ApiService {
         data: payload,
       }, "grades", parseGradesHtml);
     } catch (error) {
-      if (error instanceof SessionExpiredError) throw error;
+      if (error instanceof SessionExpiredError || error instanceof EvaluationRequiredError) throw error;
       try {
         return await this.queryPages({
           url: "kscj/cjcx_list",
@@ -386,7 +387,7 @@ class ApiService {
           params: payload,
         }, "grades", parseGradesHtml);
       } catch (err2) {
-        if (err2 instanceof SessionExpiredError) throw err2;
+        if (err2 instanceof SessionExpiredError || err2 instanceof EvaluationRequiredError) throw err2;
         return await this.queryPages({
           url: "kscj/cjcx_list",
           method: "POST",
@@ -399,10 +400,9 @@ class ApiService {
   /**
    * 7. 获取考试日程 (支持 POST / GET 双协议自适应兜底)
    */
-  async getExams(term: string = ""): Promise<ExamItem[]> {
-    const xnxqid = term === "all" ? "" : term;
+  private async getScheduledExams(term: string): Promise<ExamItem[]> {
     const payload = {
-      xnxqid: xnxqid || "",
+      xnxqid: term,
       pageNum: 1,
       pageSize: 999,
       xqlb: "",
@@ -417,8 +417,12 @@ class ApiService {
     let validEmpty = false;
     for (const request of attempts) {
       try {
-        const parsed = await this.queryPages(request, "exams", parseExamsHtml);
-        if (parsed.length) return parsed;
+        let confirmedEmpty = false;
+        const parsed = await this.queryPages(request, "exams", source => {
+          confirmedEmpty = source?.count === 0 && source?.data?.length === 0;
+          return parseExamsHtml(source);
+        });
+        if (parsed.length || confirmedEmpty) return parsed;
         validEmpty = true;
       } catch (error) {
         if (error instanceof SessionExpiredError) throw error;
@@ -427,6 +431,34 @@ class ApiService {
     }
     if (validEmpty) return [];
     throw lastError || new Error("考试查询失败，已保留缓存");
+  }
+
+  async getExams(term: string, cached: ExamItem[] = []) {
+    // 教务的“结课考试查询”与“考试安排查询”是两个独立的列表。
+    const [scheduled, courseEnd] = await Promise.allSettled([
+      this.getScheduledExams(term),
+      this.queryPages({
+        url: "xsks/xsstk_list",
+        method: "POST",
+        data: { xnxqid: term, kslb: "", pageSize: 999 },
+      }, "exams", parseExamsHtml),
+    ]);
+    for (const result of [scheduled, courseEnd]) {
+      if (result.status === "rejected" && result.reason instanceof SessionExpiredError) throw result.reason;
+    }
+    if (scheduled.status === "rejected" && courseEnd.status === "rejected") throw scheduled.reason;
+
+    const rows = scheduled.status === "fulfilled" ? scheduled.value : cached.filter(e => !e.courseEnd);
+    const extra = courseEnd.status === "fulfilled" ? courseEnd.value : cached.filter(e => e.courseEnd);
+    for (const exam of extra) {
+      const duplicate = rows.some(e => e.name === exam.name && (e.time === exam.time ||
+        (e.startsAt !== undefined && e.startsAt === exam.startsAt && e.endsAt === exam.endsAt)));
+      if (!duplicate) rows.push({ ...exam, courseEnd: true });
+    }
+    rows.sort((a, b) => (a.startsAt ?? Infinity) - (b.startsAt ?? Infinity));
+    const warning = scheduled.status === "rejected" ? "常规考试暂未同步" :
+      courseEnd.status === "rejected" ? "结课考试暂未同步" : "";
+    return { rows, warning };
   }
 }
 

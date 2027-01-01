@@ -5,6 +5,13 @@ export class SessionExpiredError extends Error {
   }
 }
 
+export class EvaluationRequiredError extends Error {
+  constructor() {
+    super("评教未完成，暂时无法查询成绩。请先在教务系统完成评教，再刷新成绩。");
+    this.name = "EvaluationRequiredError";
+  }
+}
+
 export function isLoginResponse(response: {
   status: number;
   data: unknown;
@@ -55,6 +62,10 @@ export function requireDataPage(
     try { parsed = JSON.parse(trimmed); } catch (_) { throw new Error("教务返回的数据格式异常，已保留缓存"); }
   }
   if (parsed && typeof parsed === "object") {
+    const message = String(parsed.msg || parsed.message || "");
+    if (kind === "grades" && /评教未完成|未完成评教|请先(?:完成)?评教|教评未完成|未完成教评/.test(message)) {
+      throw new EvaluationRequiredError();
+    }
     if (!Array.isArray(parsed) && (parsed.success === false || parsed.status === false || /^(error|fail|failed)$/i.test(String(parsed.status || "")) ||
         (parsed.code != null && ![0, 200, "0", "200", "success", "SUCCESS"].includes(parsed.code))))
       throw new Error("教务接口返回错误，已保留缓存，请稍后重试");

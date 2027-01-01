@@ -53,6 +53,7 @@ export interface GradeItem {
 }
 
 export interface ExamItem {
+  courseEnd?: boolean;
   phase?: ExamTiming["phase"];
   startsAt?: number;
   endsAt?: number;
@@ -767,7 +768,7 @@ export function parseExamsJson(json: any): ExamItem[] {
 
   for (const item of list) {
     if (!item) continue;
-    const name = valueText(item.kskcmc || item.kcmc || item.name);
+    const name = valueText(item.kskcmc || item.kc_mc || item.kcmc || item.name);
     if (!name || name === '无' || name.includes('暂无考试') || name.includes('暂无数据')) continue;
 
     const rawLocation = item.js_mc || item.classroom || item.location || '';
