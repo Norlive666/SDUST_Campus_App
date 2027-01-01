@@ -18,6 +18,7 @@ export interface CourseItem {
 
 export interface TimetableParseResult {
   courses: CourseItem[];
+  fallbackMode?: string | null; // 缺少节次行时返回备用模式，null 表示没有可切换的模式
   currentTerm?: string;
   currentWeek?: number;
   studentInfo?: Partial<StudentInfo>;
@@ -327,8 +328,16 @@ export function parseTimetableHtml(html: string): TimetableParseResult {
     }
 
     // 3. 匹配课表主表格
-    const table = doc.querySelector('#kbtable') || doc.querySelector('table');
+    const table = doc.querySelector('#kbtable') || doc.querySelector('table.qz-weeklyTable') || doc.querySelector('table');
     if (!table) return { courses, currentTerm, currentWeek, studentInfo };
+
+    // 节次模式不适用时，教务只返回星期表头和备注，连空的节次行也没有。
+    if (table.matches('.qz-weeklyTable') && !table.querySelector('tbody tr td:nth-of-type(7)')) {
+      const modes = doc.querySelector<HTMLSelectElement>('select[name="kbjcmsid"]');
+      const alternatives = Array.from(modes?.options ?? []).filter(o => o.value && !o.selected && !o.disabled);
+      const fallback = alternatives.find(o => o.textContent?.trim() === '默认节次模式') ?? alternatives[0];
+      return { courses, currentTerm, fallbackMode: fallback?.value ?? null };
+    }
 
     const rows = table.querySelectorAll('tbody tr, tr');
     let sectionIndex = 0;

@@ -112,6 +112,42 @@ test("valid data updates cache; an authenticated empty timetable remains a valid
   ).toBeVisible();
 });
 
+const missingPeriods = `
+  <select name="kbjcmsid">
+    <option selected value="new">新课表节次模式</option>
+    <option value="regular">默认节次模式</option>
+  </select>
+  <table class="qz-weeklyTable">
+    <thead><tr><th>星期一</th><th>星期日</th></tr></thead>
+    <tbody></tbody><tfoot><tr><td>备注</td><td>实践课</td></tr></tfoot>
+  </table>`;
+
+test("a header-only timetable retries the advertised period mode for the same term", async ({ page }) => {
+  const requests: string[][] = [];
+  await page.route("**/api/jsxsd/xskb/xskb_list.do", route => {
+    const params = new URLSearchParams(route.request().postData() || "");
+    const mode = params.get("kbjcmsid") || "";
+    requests.push([params.get("xnxq01id") || "", mode]);
+    return route.fulfill({ body: mode === "regular" ? table.replace('id="kbtable"', 'class="qz-weeklyTable"') : missingPeriods });
+  });
+  await page.getByRole("button", { name: "同步课表" }).click();
+  await expect(page.getByText("同步课程", { exact: true })).toBeVisible();
+  expect(requests).toEqual([["2024-2025-1", ""], ["2024-2025-1", "regular"]]);
+});
+
+test("two missing period grids preserve the cached schedule and stop retrying", async ({ page }) => {
+  let count = 0;
+  await page.route("**/api/jsxsd/xskb/xskb_list.do", route => {
+    count++;
+    return route.fulfill({ body: missingPeriods });
+  });
+  await page.getByRole("button", { name: "同步课表" }).click();
+  await expect(page.locator(".sync-error")).toContainText("教务未返回有效的课表节次");
+  expect(count).toBe(2);
+  await expect(page.getByText("缓存课程", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("shst_timetable")!)[0].name)).toBe("缓存课程");
+});
+
 test("grades retain legacy cache on session expiry and do not report successful refresh", async ({
   page,
 }) => {

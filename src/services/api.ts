@@ -322,9 +322,9 @@ class ApiService {
    */
   async getTimetable(term: string = ""): Promise<TimetableParseResult> {
     try {
-      const res = await this.authenticatedRequest({
+      const request = {
         url: "xskb/xskb_list.do",
-        method: "POST",
+        method: "POST" as const,
         data: {
           xnxq01id: term || "", // 为空时自动默认当前正在进行学期
           sfFD: "1",
@@ -338,10 +338,22 @@ class ApiService {
             "讲课学时,实践学时,实验学时,上机学时,课内实践学时",
           ),
         },
-      });
+      };
 
+      const res = await this.authenticatedRequest(request);
       requireDataPage(res.data, "timetable");
-      return parseTimetableHtml(res.data);
+      const result = parseTimetableHtml(res.data);
+      if (result.fallbackMode === undefined) return result;
+      if (result.fallbackMode) {
+        const retry = await this.authenticatedRequest({
+          ...request,
+          data: { ...request.data, kbjcmsid: result.fallbackMode },
+        });
+        requireDataPage(retry.data, "timetable");
+        const alternate = parseTimetableHtml(retry.data);
+        if (alternate.fallbackMode === undefined) return alternate;
+      }
+      throw new Error("教务未返回有效的课表节次，已保留原有课表，请稍后重试");
     } catch (e) {
       console.warn("获取课表异常:", e);
       throw e;
